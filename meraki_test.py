@@ -1,6 +1,6 @@
 #!python
 
-import sample_gps as sgps
+import data.sample_gps as sgps
 
 for policy in sgps.gp2:
 	#print(policy['name'])
