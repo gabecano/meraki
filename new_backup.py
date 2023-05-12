@@ -1,15 +1,59 @@
+import json
 import meraki
 import os
+import requests
+
 
 # Use this syntax to set the enviroment variables in Windows PowerShell
 # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
 
 OS_API_KEY = os.getenv('TEMP_API_KEY')
+BASE_URL = "https://api.meraki.com/api/v1"
+NETWORK_URL = "/networks"
+
+def select_prod(ORG_LIST):
+    """
+    Accepts a list of dictionaries containing org info
+    Returns tuple of production organization
+    """
+    for org in ORG_LIST:
+        if org['name'] == 'Signature Performance':
+            return (org['name'], org['id'])
+    # Throw an error here that we couldn't find the prod org
+    
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
 # Returns JSON payload and outputs some HTTPS status codes
 my_orgs = dashboard.organizations.getOrganizations()
 
-print(my_orgs)
+org_tup = select_prod(my_orgs)
+org_id = org_tup[1]
 
+url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
+
+payload = None
+
+headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "X-Cisco-Meraki-API-Key": OS_API_KEY
+}
+
+response = requests.request('GET', url, headers=headers, data = payload)
+net_list = response.json()
+
+#print(type(json_response))
+#print(json.dumps(json_response, indent=4))
+
+# Flatten the list of net dictionries into a single dict
+# The net_id is the new key, value is a list [ name, type ]
+net_dict = {}
+
+for net in net_list:
+    net_id = net['id']
+    # Some legacy networks are combined i.e. multiple product types 
+    if len(net['productTypes']) > 1:
+        net_dict[net_id] = [ net['name'], 'combined' ]
+    else:
+        net_dict[net_id] = [ net['name'], net['productTypes'][0] ]
