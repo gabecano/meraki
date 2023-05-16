@@ -32,7 +32,7 @@ def build_urls(TABLE):
 
 def build_net_list(NET_LIST):
     """
-    Flatten the list of net dictionaries into a single dict
+    Flatten the list of net dictionaries into a single dictionary
     The net_id is the new key, value is a list [ name, type1, type2, ... ]
     Sort the dictionary based on the network types
     """
@@ -57,7 +57,7 @@ def read_mappings():
     Returns
     -------
         table : list of lists
-        2 dimensional array where table[row][column] = value
+        each row is a URL endpoint, separated into columns for the directory/folders
     """
     mappings = open(CFG_CSV, "r")
     rows = list(mappings)
@@ -115,9 +115,3 @@ for url in url_list:
         switch_urls.append(url)
     if "wireless" in url:
         wireless_urls.append(url)
-
-print(wireless_urls)
-
-for networkId in net_dict:
-    url = test_url.replace("networkId", networkId)
-    print(url)
