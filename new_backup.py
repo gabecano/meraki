@@ -42,6 +42,25 @@ def read_mappings():
     mappings.close()
     return table
 
+def build_urls(TABLE):
+    """
+    Receive a list of lists.  From this, construct all the URLs that will be accessed.
+    Will need to be updated as the API evolves.
+    Opportunity for async, multithreading here
+
+    """
+    url_list = []
+    for urn_parts in TABLE:
+        url_candidate = BASE_URL
+        # urn parts lists are variable length    
+        for urn_str in urn_parts:
+            url_candidate += '/' + urn_str
+
+        url = url_candidate.rstrip()
+        url_list.append(url)
+    
+    return url_list
+
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
@@ -78,3 +97,8 @@ for net in net_list:
         net_dict[net_id] = [ net['name'], 'combined' ]
     else:
         net_dict[net_id] = [ net['name'], net['productTypes'][0] ]
+
+table = read_mappings()
+url_list = build_urls(table)
+
+print(url_list)
