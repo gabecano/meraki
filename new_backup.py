@@ -10,6 +10,7 @@ import requests
 OS_API_KEY = os.getenv('TEMP_API_KEY')
 BASE_URL = "https://api.meraki.com/api/v1"
 NETWORK_URL = "/networks"
+CFG_CSV = "config_sections.csv"
 
 def select_prod(ORG_LIST):
     """
@@ -21,6 +22,26 @@ def select_prod(ORG_LIST):
             return (org['name'], org['id'])
     # Throw an error here that we couldn't find the prod org
     
+
+def read_mappings():
+    """
+    Uses a CSV file to determine what parts of the "config" to collect
+
+    No Parameters
+    
+    Returns
+    -------
+        table : list of lists
+        2 dimensional array where table[row][column] = value
+    """
+    mappings = open(CFG_CSV, "r")
+    rows = list(mappings)
+    table = []
+    for i, entry in enumerate(rows):
+        table.append(entry.split(","))
+    mappings.close()
+    return table
+
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
