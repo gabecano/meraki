@@ -3,13 +3,11 @@ import meraki
 import os
 import requests
 
-
 # Use this syntax to set the enviroment variables in Windows PowerShell
 # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
 
 OS_API_KEY = os.getenv('TEMP_API_KEY')
 BASE_URL = "https://api.meraki.com/api/v1"
-NETWORK_URL = "/networks"
 CFG_CSV = "config_sections.csv"
 
 def select_prod(ORG_LIST):
@@ -92,7 +90,7 @@ net_dict = {}
 
 for net in net_list:
     net_id = net['id']
-    # Some legacy networks are combined i.e. multiple product types 
+    # Some legacy networks are combined (i.e.) multiple product types 
     if len(net['productTypes']) > 1:
         net_dict[net_id] = [ net['name'], 'combined' ]
     else:
@@ -101,7 +99,19 @@ for net in net_list:
 table = read_mappings()
 url_list = build_urls(table)
 
-test_url = url_list[0]
+appliance_urls = []
+switch_urls = []
+wireless_urls = []
+
+for url in url_list:
+    if "appliance" in url:
+        appliance_urls.append(url)
+    if "switch" in url:
+        switch_urls.append(url)
+    if "wireless" in url:
+        wireless_urls.append(url)
+
+print(wireless_urls)
 
 for networkId in net_dict:
     url = test_url.replace("networkId", networkId)
