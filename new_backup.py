@@ -101,4 +101,8 @@ for net in net_list:
 table = read_mappings()
 url_list = build_urls(table)
 
-print(url_list)
+test_url = url_list[0]
+
+for networkId in net_dict:
+    url = test_url.replace("networkId", networkId)
+    print(url)
