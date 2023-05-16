@@ -12,8 +12,6 @@ CFG_CSV = "config_sections.csv"
 
 
 def build_urls(TABLE):
-
-def build_urls(TABLE):
     """
     Receive a list of lists.  From this, construct all the URLs that will be accessed.
     Will need to be updated as the API evolves.
@@ -74,8 +72,6 @@ def select_prod(ORG_LIST):
     """
     Accepts a list of dictionaries containing org info
     Returns tuple of production organization
-    Accepts a list of dictionaries containing org info
-    Returns tuple of production organization
     """
     for org in ORG_LIST:
         if org['name'] == 'Signature Performance':
@@ -104,10 +100,6 @@ headers = {
 response = requests.request('GET', url, headers=headers, data = payload)
 net_list = response.json()
 net_dict = build_net_list(net_list)
-net_dict = build_net_list(net_list)
-
-print(net_dict)
-print(net_dict)
 
 table = read_mappings()
 url_list = build_urls(table)
@@ -125,10 +117,6 @@ for url in url_list:
         wireless_urls.append(url)
 
 print(wireless_urls)
-
-test_url = wireless_urls[0]
-
-test_url = wireless_urls[0]
 
 for networkId in net_dict:
     url = test_url.replace("networkId", networkId)
