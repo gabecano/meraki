@@ -10,16 +10,43 @@ OS_API_KEY = os.getenv('TEMP_API_KEY')
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
 
-def select_prod(ORG_LIST):
+
+def build_urls(TABLE):
     """
-    Accepts a list of dictionaries containing org info
-    Returns tuple of production organization
+    Receive a list of lists.  From this, construct all the URLs that will be accessed.
+    Will need to be updated as the API evolves.
+    Opportunity for async, multithreading here
     """
-    for org in ORG_LIST:
-        if org['name'] == 'Signature Performance':
-            return (org['name'], org['id'])
-    # Throw an error here that we couldn't find the prod org
+    url_list = []
+    for urn_parts in TABLE:
+        url_candidate = BASE_URL
+        # urn parts lists are variable length    
+        for urn_str in urn_parts:
+            url_candidate += '/' + urn_str
+
+        url = url_candidate.rstrip()
+        url_list.append(url)
     
+    return url_list
+
+
+def build_net_list(NET_LIST):
+    """
+    Flatten the list of net dictionaries into a single dict
+    The net_id is the new key, value is a list [ name, type1, type2, ... ]
+    Sort the dictionary based on the network types
+    """
+    net_dict = {}
+
+    for net in NET_LIST:
+        net_id = net['id']
+        net_val = [net['name']]
+        # Only SPColo MDC - VPN has multiple types. 
+        for i in range(len(net['productTypes'])):
+            net_val.append(net['productTypes'][i])
+        net_dict[net_id] = net_val
+    return net_dict
+
 
 def read_mappings():
     """
@@ -40,25 +67,17 @@ def read_mappings():
     mappings.close()
     return table
 
-def build_urls(TABLE):
-    """
-    Receive a list of lists.  From this, construct all the URLs that will be accessed.
-    Will need to be updated as the API evolves.
-    Opportunity for async, multithreading here
 
+def select_prod(ORG_LIST):
     """
-    url_list = []
-    for urn_parts in TABLE:
-        url_candidate = BASE_URL
-        # urn parts lists are variable length    
-        for urn_str in urn_parts:
-            url_candidate += '/' + urn_str
-
-        url = url_candidate.rstrip()
-        url_list.append(url)
+    Accepts a list of dictionaries containing org info
+    Returns tuple of production organization
+    """
+    for org in ORG_LIST:
+        if org['name'] == 'Signature Performance':
+            return (org['name'], org['id'])
+    # Throw an error here that we couldn't find the prod org
     
-    return url_list
-
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
@@ -80,21 +99,9 @@ headers = {
 
 response = requests.request('GET', url, headers=headers, data = payload)
 net_list = response.json()
+net_dict = build_net_list(net_list)
 
-#print(type(json_response))
-#print(json.dumps(json_response, indent=4))
-
-# Flatten the list of net dictionries into a single dict
-# The net_id is the new key, value is a list [ name, type ]
-net_dict = {}
-
-for net in net_list:
-    net_id = net['id']
-    # Some legacy networks are combined (i.e.) multiple product types 
-    if len(net['productTypes']) > 1:
-        net_dict[net_id] = [ net['name'], 'combined' ]
-    else:
-        net_dict[net_id] = [ net['name'], net['productTypes'][0] ]
+print(net_dict)
 
 table = read_mappings()
 url_list = build_urls(table)
@@ -112,6 +119,8 @@ for url in url_list:
         wireless_urls.append(url)
 
 print(wireless_urls)
+
+test_url = wireless_urls[0]
 
 for networkId in net_dict:
     url = test_url.replace("networkId", networkId)
