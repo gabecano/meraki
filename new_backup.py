@@ -30,7 +30,7 @@ def build_urls(TABLE):
     return url_list
 
 
-def build_net_list(NET_LIST):
+def build_net_dict(NET_LIST):
     """
     Flatten the list of net dictionaries into a single dictionary
     The net_id is the new key, value is a list [ name, type1, type2, ... ]
@@ -99,11 +99,13 @@ headers = {
 
 response = requests.request('GET', url, headers=headers, data = payload)
 net_list = response.json()
-net_dict = build_net_list(net_list)
+net_dict = build_net_dict(net_list)
 
+# Load user selected configuration sections and convert to API URL
 table = read_mappings()
 url_list = build_urls(table)
 
+# Sort URL based on device type
 appliance_urls = []
 switch_urls = []
 wireless_urls = []
@@ -115,3 +117,14 @@ for url in url_list:
         switch_urls.append(url)
     if "wireless" in url:
         wireless_urls.append(url)
+
+# Run API calls type for network type
+print(net_dict)
+for net_id in net_dict:
+    net_type = net_dict[net_id][1]
+    # Build function that accepts URL list and net_id
+    if net_type == 'appliance':
+        if net_id == 'L_664280945037176916':
+            for url in appliance_urls:
+                new_url = url.replace("networkId", net_id)
+                print(new_url)
