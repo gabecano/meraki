@@ -9,6 +9,7 @@ import requests
 OS_API_KEY = os.getenv('TEMP_API_KEY')
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
+CFG_JSON = "netconfig.json"
 
 
 def build_urls(TABLE):
@@ -139,8 +140,7 @@ for url in url_list:
 for net_id in net_dict:
     # Breaks if network has more than one type
     net_type = net_dict[net_id][1]
-    # Organize by something other than net_id?
-    net_data = []
+    # Organize by something other than net_id?    
     if net_type == 'appliance':
         # Remove line below to process all networks
         if net_id == 'L_664280945037176916':
@@ -148,8 +148,7 @@ for net_id in net_dict:
                 new_url = url.replace("networkId", net_id)
                 print("collecting data for", net_id, "at", new_url) 
                 data = call_api(new_url)
-                net_data.append(data)
+                net_dict[net_id].append(data)
     #Start here for next network type
-    elif net_type == 'switch':
-        print("hit a switch")
-
+    with open(CFG_JSON, "w", encoding='utf-8') as jf:
+        json.dump(net_dict, jf, ensure_ascii=False, indent=4)
