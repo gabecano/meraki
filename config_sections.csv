@@ -13,7 +13,6 @@ networks,networkId,appliance,trafficShaping,uplinkBandwidth
 networks,networkId,appliance,trafficShaping,uplinkSelection
 devices,serial,appliance,uplinks,setting
 networks,networkId,appliance,vlans
-networks,networkId,appliance,vlans,vlanId
 networks,networkId,appliance,vpn,siteToSiteVpn
 networks,networkId,appliance,vpn,thirdPartyVPNPeers
 networks,networkId,appliance,vpn,vpnFirewallRules
@@ -21,9 +20,7 @@ networks,networkId,appliance,warmSpare
 networks,networkId,appliance,ports
 networks,networkId,switch,linkAggregations
 devices,serial,switch,ports
-networks,networkId,switch,ports,portId
 networks,networkId,switch,qosRules
-networks,networkId,switch,qosRules,qosRuleId
 networks,networkId,switch,settings
 networks,networkId,switch,stp
 devices,serial,wireless,radio,settings
