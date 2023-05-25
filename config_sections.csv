@@ -30,7 +30,6 @@ networks,networkId,wireless,ssids,number
 networks,networkId,wireless,ssids,number,firewall,l3FirewallRules
 networks,networkId,wireless,ssids,number,firewall,l7FirewallRules
 networks,networkId,wireless,ssids,number,identityPsks
-networks,networkId,wireless,ssids,number,identityPsks,identityPskId
 networks,networkId,wireless,ssids,number,splash,settings
 networks,networkId,wireless,ssids,number,trafficShaping,rules
 networks,networkId,wireless,ssids,number,vpn

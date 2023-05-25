@@ -77,6 +77,23 @@ def select_prod(ORG_LIST):
         if org['name'] == 'Signature Performance':
             return (org['name'], org['id'])
     # Throw an error here that we couldn't find the prod org
+
+def call_api(URL):
+    """
+    Call API at URL and return data in JSON -> dictionary
+    """
+    #have some try logic here?
+    payload = None
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Cisco-Meraki-API-Key": OS_API_KEY
+    }
+
+    response = requests.request('GET', URL, headers=headers, data = payload)
+    json_resp = response.json()
+    return json_resp
     
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
@@ -119,12 +136,20 @@ for url in url_list:
         wireless_urls.append(url)
 
 # Run API calls type for network type
-print(net_dict)
 for net_id in net_dict:
+    # Breaks if network has more than one type
     net_type = net_dict[net_id][1]
-    # Build function that accepts URL list and net_id
+    # Organize by something other than net_id?
+    net_data = []
     if net_type == 'appliance':
+        # Remove line below to process all networks
         if net_id == 'L_664280945037176916':
             for url in appliance_urls:
                 new_url = url.replace("networkId", net_id)
-                print(new_url)
+                print("collecting data for", net_id, "at", new_url) 
+                data = call_api(new_url)
+                net_data.append(data)
+    #Start here for next network type
+    elif net_type == 'switch':
+        print("hit a switch")
+
