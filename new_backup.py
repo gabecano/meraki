@@ -2,6 +2,7 @@ import json
 import meraki
 import os
 import requests
+import time
 
 # Use this syntax to set the enviroment variables in Windows PowerShell
 # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
@@ -185,6 +186,7 @@ def select_prod_nets(ORG_LIST):
     
 
 # Start main
+start_time = time.time()
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
 # Returns JSON payload and outputs some HTTPS status codes
@@ -225,3 +227,6 @@ for net_id in net_dict:
         process_switch(net_id)
     if net_type == 'wireless':
         process_wireless(net_id)
+
+print("Script executed in", time.time()-start_time, "seconds")
+#Script executed in 129.5086522102356 seconds 
