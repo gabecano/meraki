@@ -7,6 +7,7 @@ import requests
 # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
 
 OS_API_KEY = os.getenv('TEMP_API_KEY')
+OS_CWD = os.getcwd()
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
 CFG_JSON = "netconfig.json"
@@ -74,6 +75,32 @@ def call_api(URL, PAYLOAD=None):
     return json_resp
 
 
+def process_appliance(NET_ID):
+    """
+    Gather configuration on appliances in a network
+    """
+
+    folder = OS_CWD
+    subfolder = 'appliances'
+    folder_path = os.path.join(folder, subfolder)
+
+    # Create the subfolder if it doesn't exist
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Construct the file path
+    filename = NET_ID + ".json"
+    file_path = os.path.join(folder_path, filename)
+
+    print("Processing network", NET_ID)
+    for url in appliance_urls:
+        new_url = url.replace("networkId", net_id)
+        data = call_api(new_url)
+        net_dict[net_id].append(data)
+    with open(file_path, "w", encoding='utf-8') as jf:
+        json.dump(data, jf, ensure_ascii=False, indent=4)
+
+
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
@@ -127,6 +154,9 @@ switch_urls = []
 wireless_urls = []
 
 for url in url_list:
+    # Come back and fix this later
+    if "devices" in url:
+        continue
     if "appliance" in url:
         appliance_urls.append(url)
     if "switch" in url:
@@ -141,12 +171,4 @@ for net_id in net_dict:
     # Organize by something other than net_id?    
     if net_type == 'appliance':
         # Remove line below to process all networks
-        if net_id == 'L_664280945037176916':
-            for url in appliance_urls:
-                new_url = url.replace("networkId", net_id)
-                print("collecting data for", net_id, "at", new_url) 
-                data = call_api(new_url)
-                net_dict[net_id].append(data)
-    #Start here for next network type
-    with open(CFG_JSON, "w", encoding='utf-8') as jf:
-        json.dump(net_dict, jf, ensure_ascii=False, indent=4)
+        process_appliance(net_id)
