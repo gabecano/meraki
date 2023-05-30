@@ -92,8 +92,6 @@ def process_appliance(NET_ID):
     filename = NET_ID + ".json"
     file_path = os.path.join(folder_path, filename)
 
-    net_data = []
-    print("Processing network", NET_ID)
     for url in appliance_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -119,7 +117,6 @@ def process_switch(NET_ID):
     filename = NET_ID + ".json"
     file_path = os.path.join(folder_path, filename)
 
-    print("Processing network", NET_ID)
     for url in switch_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -145,7 +142,6 @@ def process_wireless(NET_ID):
     filename = NET_ID + ".json"
     file_path = os.path.join(folder_path, filename)
 
-    print("Processing network", NET_ID)
     for url in wireless_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -221,7 +217,8 @@ for url in url_list:
 for net_id in net_dict:
     # Breaks if network has more than one type
     net_type = net_dict[net_id][1]
-    # Organize by something other than net_id?    
+    print("Processing network", net_dict[net_id][0])
+    
     if net_type == 'appliance':
         process_appliance(net_id)
     if net_type == 'switch':
