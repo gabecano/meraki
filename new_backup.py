@@ -52,6 +52,13 @@ def build_net_dict(NET_LIST):
 def call_api(URL, PAYLOAD=None):
     """
     Call API at URL and return data in JSON -> dictionary
+
+    Parameters
+        URL string corresponding to API resource
+        Payload: optional for GET, but required for PUT
+
+    Returns
+        json response from API
     """
     #have some try logic here?
     payload = PAYLOAD
@@ -70,8 +77,6 @@ def call_api(URL, PAYLOAD=None):
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
-
-    No Parameters
     
     Returns
     -------
@@ -90,7 +95,7 @@ def read_mappings():
 def select_prod_nets(ORG_LIST):
     """
     Accepts a list of dictionaries containing org info
-    Returns tuple of production organization
+    Returns list of networks
     """
     for org in ORG_LIST:
         if org['name'] == 'Signature Performance':
