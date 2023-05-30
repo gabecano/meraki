@@ -92,13 +92,66 @@ def process_appliance(NET_ID):
     filename = NET_ID + ".json"
     file_path = os.path.join(folder_path, filename)
 
+    net_data = []
     print("Processing network", NET_ID)
     for url in appliance_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
         net_dict[net_id].append(data)
     with open(file_path, "w", encoding='utf-8') as jf:
-        json.dump(data, jf, ensure_ascii=False, indent=4)
+        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
+
+
+def process_switch(NET_ID):
+    """
+    Gather configuration on switches in a network
+    """
+
+    folder = OS_CWD
+    subfolder = 'switches'
+    folder_path = os.path.join(folder, subfolder)
+
+    # Create the subfolder if it doesn't exist
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Construct the file path
+    filename = NET_ID + ".json"
+    file_path = os.path.join(folder_path, filename)
+
+    print("Processing network", NET_ID)
+    for url in switch_urls:
+        new_url = url.replace("networkId", net_id)
+        data = call_api(new_url)
+        net_dict[net_id].append(data)
+    with open(file_path, "w", encoding='utf-8') as jf:
+        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
+
+
+def process_wireless(NET_ID):
+    """
+    Gather configuration on appliances in a network
+    """
+
+    folder = OS_CWD
+    subfolder = 'wireless'
+    folder_path = os.path.join(folder, subfolder)
+
+    # Create the subfolder if it doesn't exist
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Construct the file path
+    filename = NET_ID + ".json"
+    file_path = os.path.join(folder_path, filename)
+
+    print("Processing network", NET_ID)
+    for url in wireless_urls:
+        new_url = url.replace("networkId", net_id)
+        data = call_api(new_url)
+        net_dict[net_id].append(data)
+    with open(file_path, "w", encoding='utf-8') as jf:
+        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
 
 
 def read_mappings():
@@ -170,5 +223,8 @@ for net_id in net_dict:
     net_type = net_dict[net_id][1]
     # Organize by something other than net_id?    
     if net_type == 'appliance':
-        # Remove line below to process all networks
         process_appliance(net_id)
+    if net_type == 'switch':
+        process_switch(net_id)
+    if net_type == 'wireless':
+        process_wireless(net_id)
