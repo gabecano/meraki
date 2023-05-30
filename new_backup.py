@@ -49,6 +49,24 @@ def build_net_dict(NET_LIST):
     return net_dict
 
 
+def call_api(URL, PAYLOAD=None):
+    """
+    Call API at URL and return data in JSON -> dictionary
+    """
+    #have some try logic here?
+    payload = PAYLOAD
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Cisco-Meraki-API-Key": OS_API_KEY
+    }
+
+    response = requests.request('GET', URL, headers=headers, data = payload)
+    json_resp = response.json()
+    return json_resp
+
+
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
@@ -69,54 +87,29 @@ def read_mappings():
     return table
 
 
-def select_prod(ORG_LIST):
+def select_prod_nets(ORG_LIST):
     """
     Accepts a list of dictionaries containing org info
     Returns tuple of production organization
     """
     for org in ORG_LIST:
         if org['name'] == 'Signature Performance':
-            return (org['name'], org['id'])
+            org_id = org['id']
     # Throw an error here that we couldn't find the prod org
 
-def call_api(URL):
-    """
-    Call API at URL and return data in JSON -> dictionary
-    """
-    #have some try logic here?
-    payload = None
-
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY
-    }
-
-    response = requests.request('GET', URL, headers=headers, data = payload)
-    json_resp = response.json()
-    return json_resp
+    url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"    
+    net_list = call_api(url)
+    
+    return net_list
     
 
+# Start main
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
 # Returns JSON payload and outputs some HTTPS status codes
 my_orgs = dashboard.organizations.getOrganizations()
 
-org_tup = select_prod(my_orgs)
-org_id = org_tup[1]
-
-url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
-
-payload = None
-
-headers = {
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-    "X-Cisco-Meraki-API-Key": OS_API_KEY
-}
-
-response = requests.request('GET', url, headers=headers, data = payload)
-net_list = response.json()
+net_list = select_prod_nets(my_orgs)
 net_dict = build_net_dict(net_list)
 
 # Load user selected configuration sections and convert to API URL
