@@ -1,5 +1,5 @@
-import json
 import meraki
+import json
 import os
 import requests
 import time
@@ -16,20 +16,20 @@ CFG_JSON = "netconfig.json"
 
 def build_urls(TABLE):
     """
-    Receive a list of lists.  From this, construct all the URLs that will be accessed.
+    Receive a list of lists then construct all the URLs that will be accessed.
     Will need to be updated as the API evolves.
     Opportunity for async, multithreading here
     """
     url_list = []
     for urn_parts in TABLE:
         url_candidate = BASE_URL
-        # urn parts lists are variable length    
+        # urn parts lists are variable length
         for urn_str in urn_parts:
             url_candidate += '/' + urn_str
 
         url = url_candidate.rstrip()
         url_list.append(url)
-    
+
     return url_list
 
 
@@ -44,7 +44,7 @@ def build_net_dict(NET_LIST):
     for net in NET_LIST:
         net_id = net['id']
         net_val = [net['name']]
-        # Only SPColo MDC - VPN has multiple types. 
+        # Only SPColo MDC - VPN has multiple types.
         for i in range(len(net['productTypes'])):
             net_val.append(net['productTypes'][i])
         net_dict[net_id] = net_val
@@ -62,7 +62,7 @@ def call_api(URL, PAYLOAD=None):
     Returns
         json response from API
     """
-    #have some try logic here?
+    # have some try logic here?
     payload = PAYLOAD
 
     headers = {
@@ -71,18 +71,18 @@ def call_api(URL, PAYLOAD=None):
         "X-Cisco-Meraki-API-Key": OS_API_KEY
     }
 
-    response = requests.request('GET', URL, headers=headers, data = payload)
+    response = requests.request('GET', URL, headers=headers, data=payload)
     json_resp = response.json()
     return json_resp
 
 
-def process_appliance(NET_ID):
+def get_filepath(FOLDER, NET_ID):
     """
-    Gather configuration on appliances in a network
+    Recive foldername and create sub-folder at current working directory
+    Return full filepath
     """
-
     folder = OS_CWD
-    subfolder = 'appliances'
+    subfolder = FOLDER
     folder_path = os.path.join(folder, subfolder)
 
     # Create the subfolder if it doesn't exist
@@ -93,6 +93,14 @@ def process_appliance(NET_ID):
     filename = NET_ID + ".json"
     file_path = os.path.join(folder_path, filename)
 
+    return file_path
+
+
+def process_appliance(NET_ID):
+    """
+    Gather configuration on appliances in a network
+    """
+    file_path = get_filepath('appliances', NET_ID)
     for url in appliance_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -105,19 +113,7 @@ def process_switch(NET_ID):
     """
     Gather configuration on switches in a network
     """
-
-    folder = OS_CWD
-    subfolder = 'switches'
-    folder_path = os.path.join(folder, subfolder)
-
-    # Create the subfolder if it doesn't exist
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
-
-    # Construct the file path
-    filename = NET_ID + ".json"
-    file_path = os.path.join(folder_path, filename)
-
+    file_path = get_filepath('switches', NET_ID)
     for url in switch_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -128,21 +124,9 @@ def process_switch(NET_ID):
 
 def process_wireless(NET_ID):
     """
-    Gather configuration on appliances in a network
+    Gather configuration on wireless APs in a network
     """
-
-    folder = OS_CWD
-    subfolder = 'wireless'
-    folder_path = os.path.join(folder, subfolder)
-
-    # Create the subfolder if it doesn't exist
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
-
-    # Construct the file path
-    filename = NET_ID + ".json"
-    file_path = os.path.join(folder_path, filename)
-
+    file_path = get_filepath('wireless', NET_ID)
     for url in wireless_urls:
         new_url = url.replace("networkId", net_id)
         data = call_api(new_url)
@@ -154,11 +138,11 @@ def process_wireless(NET_ID):
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
-    
+
     Returns
     -------
-        table : list of lists
-        each row is a URL endpoint, separated into columns for the directory/folders
+        table : list(rows) of lists(columns)
+        each row is a URL endpoint, column is the URL parts
     """
     mappings = open(CFG_CSV, "r")
     rows = list(mappings)
@@ -179,11 +163,11 @@ def select_prod_nets(ORG_LIST):
             org_id = org['id']
     # Throw an error here that we couldn't find the prod org
 
-    url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"    
+    url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
     net_list = call_api(url)
-    
+
     return net_list
-    
+
 
 # Start main
 start_time = time.time()
@@ -220,7 +204,7 @@ for net_id in net_dict:
     # Breaks if network has more than one type
     net_type = net_dict[net_id][1]
     print("Processing network", net_dict[net_id][0])
-    
+
     if net_type == 'appliance':
         process_appliance(net_id)
     if net_type == 'switch':
@@ -229,4 +213,4 @@ for net_id in net_dict:
         process_wireless(net_id)
 
 print("Script executed in", time.time()-start_time, "seconds")
-#Script executed in 129.5086522102356 seconds 
+# Script execution takes around 130 seconds
