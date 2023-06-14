@@ -1,3 +1,4 @@
+# new meraki backup script that leverages version 1 of the API
 import meraki
 import json
 import os
@@ -219,4 +220,4 @@ for net in net_dict:
         process_wireless(net, net_name)
 
 print("Script executed in", time.time()-start_time, "seconds")
-# Script execution takes around 130 seconds
+# Script execution takes around 95 seconds
