@@ -96,43 +96,46 @@ def get_filepath(FOLDER, NET_ID):
     return file_path
 
 
-def process_appliance(NET_ID):
+def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
     """
-    file_path = get_filepath('appliances', NET_ID)
+    file_path = get_filepath('appliances', NET_NAME)
     for url in appliance_urls:
-        new_url = url.replace("networkId", net_id)
+        # Replace generic URL with actual endpoint URL
+        new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
-        net_dict[net_id].append(data)
-    with open(file_path, "w", encoding='utf-8') as jf:
-        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
+        net_dict[NET_ID].append(data)
+    with open(file_path, 'w', encoding='utf-8') as jf:
+        json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
-def process_switch(NET_ID):
+def process_switch(NET_ID, NET_NAME):
     """
     Gather configuration on switches in a network
     """
-    file_path = get_filepath('switches', NET_ID)
+    file_path = get_filepath('switches', NET_NAME)
     for url in switch_urls:
-        new_url = url.replace("networkId", net_id)
+        # Replace generic URL with actual endpoint URL
+        new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
-        net_dict[net_id].append(data)
-    with open(file_path, "w", encoding='utf-8') as jf:
-        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
+        net_dict[NET_ID].append(data)
+    with open(file_path, 'w', encoding='utf-8') as jf:
+        json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
-def process_wireless(NET_ID):
+def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
-    file_path = get_filepath('wireless', NET_ID)
+    file_path = get_filepath('wireless', NET_NAME)
     for url in wireless_urls:
-        new_url = url.replace("networkId", net_id)
+        # Replace generic URL with actual endpoint URL
+        new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
-        net_dict[net_id].append(data)
-    with open(file_path, "w", encoding='utf-8') as jf:
-        json.dump(net_dict[net_id], jf, ensure_ascii=False, indent=4)
+        net_dict[NET_ID].append(data)
+    with open(file_path, 'w', encoding='utf-8') as jf:
+        json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
 def read_mappings():
@@ -144,11 +147,11 @@ def read_mappings():
         table : list(rows) of lists(columns)
         each row is a URL endpoint, column is the URL parts
     """
-    mappings = open(CFG_CSV, "r")
+    mappings = open(CFG_CSV, 'r')
     rows = list(mappings)
     table = []
     for i, entry in enumerate(rows):
-        table.append(entry.split(","))
+        table.append(entry.split(','))
     mappings.close()
     return table
 
@@ -200,17 +203,20 @@ for url in url_list:
         wireless_urls.append(url)
 
 # Run API calls type for network type
-for net_id in net_dict:
+for net in net_dict:
     # Breaks if network has more than one type
-    net_type = net_dict[net_id][1]
-    print("Processing network", net_dict[net_id][0])
+    net_name = net_dict[net][0]
+    net_type = net_dict[net][1]
 
     if net_type == 'appliance':
-        process_appliance(net_id)
+        print("Processing appliances in", net_name)
+        process_appliance(net, net_name)
     if net_type == 'switch':
-        process_switch(net_id)
+        print("Processing switches in", net_name)
+        process_switch(net, net_name)
     if net_type == 'wireless':
-        process_wireless(net_id)
+        print("Processing access points in", net_name)
+        process_wireless(net, net_name)
 
 print("Script executed in", time.time()-start_time, "seconds")
 # Script execution takes around 130 seconds
