@@ -8,7 +8,7 @@ import time
 # Use this syntax to set the enviroment variables in Windows PowerShell
 # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
 
-OS_API_KEY = os.getenv('TEMP_API_KEY')
+OS_API_KEY = os.getenv("TEMP_API_KEY")
 OS_CWD = os.getcwd()
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
@@ -26,7 +26,7 @@ def build_urls(TABLE):
         url_candidate = BASE_URL
         # urn parts lists are variable length
         for urn_str in urn_parts:
-            url_candidate += '/' + urn_str
+            url_candidate += "/" + urn_str
 
         url = url_candidate.rstrip()
         url_list.append(url)
@@ -43,11 +43,11 @@ def build_net_dict(NET_LIST):
     net_dict = {}
 
     for net in NET_LIST:
-        net_id = net['id']
-        net_val = [net['name']]
+        net_id = net["id"]
+        net_val = [net["name"]]
         # Only SPColo MDC - VPN has multiple types.
-        for i in range(len(net['productTypes'])):
-            net_val.append(net['productTypes'][i])
+        for i in range(len(net["productTypes"])):
+            net_val.append(net["productTypes"][i])
         net_dict[net_id] = net_val
     return net_dict
 
@@ -69,29 +69,40 @@ def call_api(URL, PAYLOAD=None):
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY
+        "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
 
-    response = requests.request('GET', URL, headers=headers, data=payload)
+    response = requests.request("GET", URL, headers=headers, data=payload)
     json_resp = response.json()
     return json_resp
 
 
-def get_filepath(FOLDER, NET_ID):
+def get_filepath(FOLDER, NET_NAME):
     """
-    Recive foldername and create sub-folder at current working directory
-    Return full filepath
-    """
-    folder = OS_CWD
-    subfolder = FOLDER
-    folder_path = os.path.join(folder, subfolder)
+    Generates file and directory structure
+    Parameters:
+        FOLDER: string of network type(appliance, switch, etc)
+        NET_NAME: string of name, may include spaces etc
 
-    # Create the subfolder if it doesn't exist
+    Returns:
+        file_path: OS specific full file path
+    """
+    directory = OS_CWD
+    folder = FOLDER
+    folder_path = os.path.join(directory, folder)
+
+    # Create the appliance/switch/wireless folders if needed
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Create the network folder if it doesn't exist
+    folder_path = os.path.join(folder_path, NET_NAME)
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
 
     # Construct the file path
-    filename = NET_ID + ".json"
+    file_prefix = time.strftime("%Y%m%d_%H%M%S")
+    filename = file_prefix + ".json"
     file_path = os.path.join(folder_path, filename)
 
     return file_path
@@ -101,13 +112,13 @@ def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
     """
-    file_path = get_filepath('appliances', NET_NAME)
+    file_path = get_filepath("appliances", NET_NAME)
     for url in appliance_urls:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
         net_dict[NET_ID].append(data)
-    with open(file_path, 'w', encoding='utf-8') as jf:
+    with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
@@ -115,13 +126,13 @@ def process_switch(NET_ID, NET_NAME):
     """
     Gather configuration on switches in a network
     """
-    file_path = get_filepath('switches', NET_NAME)
+    file_path = get_filepath("switches", NET_NAME)
     for url in switch_urls:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
         net_dict[NET_ID].append(data)
-    with open(file_path, 'w', encoding='utf-8') as jf:
+    with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
@@ -129,13 +140,13 @@ def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
-    file_path = get_filepath('wireless', NET_NAME)
+    file_path = get_filepath("wireless", NET_NAME)
     for url in wireless_urls:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
         data = call_api(new_url)
         net_dict[NET_ID].append(data)
-    with open(file_path, 'w', encoding='utf-8') as jf:
+    with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
 
@@ -148,11 +159,11 @@ def read_mappings():
         table : list(rows) of lists(columns)
         each row is a URL endpoint, column is the URL parts
     """
-    mappings = open(CFG_CSV, 'r')
+    mappings = open(CFG_CSV, "r")
     rows = list(mappings)
     table = []
     for i, entry in enumerate(rows):
-        table.append(entry.split(','))
+        table.append(entry.split(","))
     mappings.close()
     return table
 
@@ -163,8 +174,8 @@ def select_prod_nets(ORG_LIST):
     Returns list of networks
     """
     for org in ORG_LIST:
-        if org['name'] == 'Signature Performance':
-            org_id = org['id']
+        if org["name"] == "Signature Performance":
+            org_id = org["id"]
     # Throw an error here that we couldn't find the prod org
 
     url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
@@ -209,15 +220,15 @@ for net in net_dict:
     net_name = net_dict[net][0]
     net_type = net_dict[net][1]
 
-    if net_type == 'appliance':
+    if net_type == "appliance":
         print("Processing appliances in", net_name)
         process_appliance(net, net_name)
-    if net_type == 'switch':
+    if net_type == "switch":
         print("Processing switches in", net_name)
         process_switch(net, net_name)
-    if net_type == 'wireless':
+    if net_type == "wireless":
         print("Processing access points in", net_name)
         process_wireless(net, net_name)
 
-print("Script executed in", time.time()-start_time, "seconds")
+print("Script executed in", time.time() - start_time, "seconds")
 # Script execution takes around 95 seconds
