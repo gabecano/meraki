@@ -124,7 +124,7 @@ def process_switch(NET_ID, NET_NAME):
     Gather configuration on switches in a network
     """
     file_path = get_filepath("switches", NET_NAME)
-    parse_urls(switch_urls_urls, NET_ID)
+    parse_urls(switch_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
