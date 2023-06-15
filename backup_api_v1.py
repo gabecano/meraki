@@ -7,6 +7,7 @@ import time
 
 try:
     keyfile = open(".meraki.env", "r")
+    # API key needs to be at top of file, pure hex value
     OS_API_KEY = keyfile.readline().rstrip("\n")
 except:
     # Use this syntax to set the enviroment variables in Windows PowerShell
@@ -41,18 +42,22 @@ def build_urls(TABLE):
 def build_net_dict(NET_LIST):
     """
     Flatten the list of net dictionaries into a single dictionary
-    The net_id is the new key, value is a list [ name, type1, type2, ... ]
-    Sort the dictionary based on the network types
+    The net_id is the new key, value is more dictionaries
+    { EX_NET_ID :
+        {'name': 'EXMAPLE_NETWORK', 'type': [appliance, switch]},
+        ....
+    }
     """
     net_dict = {}
 
     for net in NET_LIST:
         net_id = net["id"]
-        net_val = [net["name"]]
+        net_type = []
         # Only SPColo MDC - VPN has multiple types.
         for i in range(len(net["productTypes"])):
-            net_val.append(net["productTypes"][i])
-        net_dict[net_id] = net_val
+            net_type.append(net["productTypes"][i])
+        net_dict[net_id] = {"name": net["name"]}
+        net_dict[net_id]["type"] = net_type
     return net_dict
 
 
@@ -181,8 +186,7 @@ def parse_urls(URL_LIST, NET_ID):
         # Human friendly URL that specifies config section
         url_suffix = new_url.removeprefix(BASE_URL)
         # Key is the URL enpoint, value is the data
-        net_data = {url_suffix: json_data}
-        net_dict[NET_ID].append(net_data)
+        net_dict[NET_ID][url_suffix] = json_data
 
 
 # Start main
@@ -218,8 +222,8 @@ for url in url_list:
 # Run API calls type for network type
 for net in net_dict:
     # Breaks if network has more than one type
-    net_name = net_dict[net][0]
-    net_type = net_dict[net][1]
+    net_name = net_dict[net]["name"]
+    net_type = net_dict[net]["type"][0]
 
     if net_type == "appliance":
         print("Processing appliances in", net_name)
