@@ -6,8 +6,8 @@ import requests
 import time
 
 try:
-    keyfile = open('.meraki.env', 'r')
-    OS_API_KEY = keyfile.readline().rstrip('\n')
+    keyfile = open(".meraki.env", "r")
+    OS_API_KEY = keyfile.readline().rstrip("\n")
 except:
     # Use this syntax to set the enviroment variables in Windows PowerShell
     # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
@@ -58,14 +58,12 @@ def build_net_dict(NET_LIST):
 
 def call_api(URL, PAYLOAD=None):
     """
-    Call API at URL and return data in JSON -> dictionary
-
     Parameters
         URL string corresponding to API resource
         Payload: optional for GET, but required for PUT
 
     Returns
-        json response from API
+        json response from API in a dictionary
     """
     # have some try logic here?
     payload = PAYLOAD
@@ -108,7 +106,6 @@ def get_filepath(FOLDER, NET_NAME):
     file_prefix = time.strftime("%Y%m%d_%H%M%S")
     filename = file_prefix + ".json"
     file_path = os.path.join(folder_path, filename)
-
     return file_path
 
 
@@ -117,11 +114,7 @@ def process_appliance(NET_ID, NET_NAME):
     Gather configuration on appliances in a network
     """
     file_path = get_filepath("appliances", NET_NAME)
-    for url in appliance_urls:
-        # Replace generic URL with actual endpoint URL
-        new_url = url.replace("networkId", NET_ID)
-        data = call_api(new_url)
-        net_dict[NET_ID].append(data)
+    parse_urls(appliance_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -131,11 +124,7 @@ def process_switch(NET_ID, NET_NAME):
     Gather configuration on switches in a network
     """
     file_path = get_filepath("switches", NET_NAME)
-    for url in switch_urls:
-        # Replace generic URL with actual endpoint URL
-        new_url = url.replace("networkId", NET_ID)
-        data = call_api(new_url)
-        net_dict[NET_ID].append(data)
+    parse_urls(switch_urls_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -145,11 +134,7 @@ def process_wireless(NET_ID, NET_NAME):
     Gather configuration on wireless APs in a network
     """
     file_path = get_filepath("wireless", NET_NAME)
-    for url in wireless_urls:
-        # Replace generic URL with actual endpoint URL
-        new_url = url.replace("networkId", NET_ID)
-        data = call_api(new_url)
-        net_dict[NET_ID].append(data)
+    parse_urls(wireless_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -186,6 +171,14 @@ def select_prod_nets(ORG_LIST):
     net_list = call_api(url)
 
     return net_list
+
+
+def parse_urls(URL_LIST, NET_ID):
+    for url in URL_LIST:
+        # Replace generic URL with actual endpoint URL
+        new_url = url.replace("networkId", NET_ID)
+        data = call_api(new_url)
+        net_dict[NET_ID].append(data)
 
 
 # Start main
