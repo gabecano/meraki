@@ -5,10 +5,14 @@ import os
 import requests
 import time
 
-# Use this syntax to set the enviroment variables in Windows PowerShell
-# $env:TEMP_API_KEY='API_KEY_GOES_HERE'
+try:
+    keyfile = open('.meraki.env', 'r')
+    OS_API_KEY = keyfile.readline().rstrip('\n')
+except:
+    # Use this syntax to set the enviroment variables in Windows PowerShell
+    # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
+    OS_API_KEY = os.getenv("TEMP_API_KEY")
 
-OS_API_KEY = os.getenv("TEMP_API_KEY")
 OS_CWD = os.getcwd()
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
