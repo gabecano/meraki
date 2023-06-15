@@ -177,8 +177,12 @@ def parse_urls(URL_LIST, NET_ID):
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
-        data = call_api(new_url)
-        net_dict[NET_ID].append(data)
+        json_data = call_api(new_url)
+        # Human friendly URL that specifies config section
+        url_suffix = new_url.removeprefix(BASE_URL)
+        # Key is the URL enpoint, value is the data
+        net_data = {url_suffix: json_data}
+        net_dict[NET_ID].append(net_data)
 
 
 # Start main
