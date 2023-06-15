@@ -85,7 +85,7 @@ def get_filepath(FOLDER, NET_NAME):
         NET_NAME: string of name, may include spaces etc
 
     Returns:
-        file_path: OS specific full file path
+        file_path: OS specific full file path with extension
     """
     directory = OS_CWD
     folder = FOLDER
@@ -100,7 +100,7 @@ def get_filepath(FOLDER, NET_NAME):
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
 
-    # Construct the file path
+    # Construct the specific filename, suffix and location
     file_prefix = time.strftime("%Y%m%d_%H%M%S")
     filename = file_prefix + ".json"
     file_path = os.path.join(folder_path, filename)
