@@ -119,7 +119,7 @@ def process_appliance(NET_ID, NET_NAME):
     Gather configuration on appliances in a network
     """
     file_path = get_filepath("appliances", NET_NAME)
-    parse_urls(appliance_urls, NET_ID)
+    parse_net_urls(appliance_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -129,7 +129,7 @@ def process_switch(NET_ID, NET_NAME):
     Gather configuration on switches in a network
     """
     file_path = get_filepath("switches", NET_NAME)
-    parse_urls(switch_urls, NET_ID)
+    parse_net_urls(switch_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -138,8 +138,23 @@ def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
+    ssid_set = {}
     file_path = get_filepath("wireless", NET_NAME)
-    parse_urls(wireless_urls, NET_ID)
+    # Only non-SSID specific settings in call below
+    parse_net_urls(wireless_urls, NET_ID)
+    # We should know which SSIDs are active now
+    net_url = "/networks/" + NET_ID + "/wireless/ssids"
+    ssid_list = net_dict[NET_ID][net_url]
+    for ele in ssid_list:
+        ssid_num_url = []
+        num = str(ele["number"])
+        # Assume disabled SSIDs have default config, could be false
+        if ele["enabled"] == True:
+            print("\t", ele["name"], "SSID #", num)
+            # Create SSID number specific versions of all SSID URLs
+            for url in ssid_urls:
+                ssid_num_url.append(url.replace("number", num))
+            parse_net_urls(ssid_num_url, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
 
@@ -178,14 +193,14 @@ def select_prod_nets(ORG_LIST):
     return net_list
 
 
-def parse_urls(URL_LIST, NET_ID):
+def parse_net_urls(URL_LIST, NET_ID):
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
         json_data = call_api(new_url)
         # Human friendly URL that specifies config section
         url_suffix = new_url.removeprefix(BASE_URL)
-        # Key is the URL enpoint, value is the data
+        # Key is the URL endpoint, value is the data
         net_dict[NET_ID][url_suffix] = json_data
 
 
@@ -207,6 +222,7 @@ url_list = build_urls(table)
 appliance_urls = []
 switch_urls = []
 wireless_urls = []
+ssid_urls = []
 
 for url in url_list:
     # Come back and fix this later
@@ -217,7 +233,11 @@ for url in url_list:
     if "switch" in url:
         switch_urls.append(url)
     if "wireless" in url:
-        wireless_urls.append(url)
+        if "number" in url:
+            ssid_urls.append(url)
+        else:
+            # Generic MR query
+            wireless_urls.append(url)
 
 # Run API calls type for network type
 for net in net_dict:
