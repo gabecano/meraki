@@ -26,7 +26,6 @@ networks,networkId,switch,stp
 devices,serial,wireless,radio,settings
 networks,networkId,wireless,settings
 networks,networkId,wireless,ssids
-networks,networkId,wireless,ssids,number
 networks,networkId,wireless,ssids,number,firewall,l3FirewallRules
 networks,networkId,wireless,ssids,number,firewall,l7FirewallRules
 networks,networkId,wireless,ssids,number,identityPsks
