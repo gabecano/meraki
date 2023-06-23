@@ -9,7 +9,7 @@ try:
     keyfile = open(".meraki.env", "r")
     # API key needs to be at top of file, pure hex value
     OS_API_KEY = keyfile.readline().rstrip("\n")
-except:
+except FileNotFoundError:
     # Use this syntax to set the enviroment variables in Windows PowerShell
     # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
     OS_API_KEY = os.getenv("TEMP_API_KEY")
