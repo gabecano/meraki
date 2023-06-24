@@ -277,5 +277,5 @@ with open(inv_filepath, "w") as ifp:
 
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-print("List of config files is in", inv_filepath)
+print("List of config files located at\n", inv_filepath)
 # Script execution takes around 120 seconds
