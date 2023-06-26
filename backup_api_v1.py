@@ -140,7 +140,6 @@ def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
-    ssid_set = {}
     file_path = get_filepath("wireless", NET_NAME)
     # Only non-SSID specific settings in call below
     parse_net_urls(wireless_urls, NET_ID)
@@ -151,7 +150,7 @@ def process_wireless(NET_ID, NET_NAME):
         ssid_num_url = []
         num = str(ele["number"])
         # Assume disabled SSIDs have default config, could be false
-        if ele["enabled"] == True:
+        if ele["enabled"]:
             print("\t", ele["name"], "SSID #", num)
             # Create SSID number specific versions of all SSID URLs
             for url in ssid_urls:
