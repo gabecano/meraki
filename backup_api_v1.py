@@ -114,7 +114,7 @@ def process_appliance(NET_ID, NET_NAME):
     parse_net_urls(appliance_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
-    # Document new file in inventory
+    # Document new config file in inventory
     file_list.append(file_path)
 
 
@@ -126,11 +126,11 @@ def process_switch(NET_ID, NET_NAME):
     parse_net_urls(switch_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
-    # Document new file in inventory
+    # Document new config file in inventory
     file_list.append(file_path)
 
 
-def process_ssids(NET_ID)
+def process_ssids(NET_ID):
     """
     Accepts a string NET_ID assumed to have SSIDs
     Creates URLs specific to SSIDs
@@ -162,7 +162,7 @@ def process_wireless(NET_ID, NET_NAME):
     process_ssids(NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
-    # Document new file in inventory
+    # Document new config file in inventory
     file_list.append(file_path)
 
 
@@ -220,9 +220,9 @@ def parse_net_urls(URL_LIST, NET_ID):
 # Start main
 start_time = time.time()
 
-# Create inventory list of config files
+# Create checkpoint list of config files
 file_list = []
-inv_file = time.strftime("%Y%m%d_%H%M%S") + ".txt"
+checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
 
 dashboard = meraki.DashboardAPI(OS_API_KEY)
 
@@ -274,19 +274,19 @@ for net in net_dict:
         print("Processing access points in", net_name)
         process_wireless(net, net_name)
 
-# Update inventory file with all created configs
-folder_path = os.path.join(OS_CWD, "inventory")
+# Update checkpoint inventory file with all created configs
+folder_path = os.path.join(OS_CWD, "checkpoint")
 
 if not os.path.exists(folder_path):
     os.makedirs(folder_path)
 
-inv_filepath = os.path.join(folder_path, inv_file)
+chkpnt_path = os.path.join(folder_path, checkpoint)
 
-with open(inv_filepath, "w") as ifp:
+with open(chkpnt_path, "w") as ifp:
     for cfg_file in file_list:
         ifp.write(cfg_file + "\n")
 
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-print("List of config files located at\n", inv_filepath)
+print("List of config files located at\n", chkpnt_path)
 # Script execution takes around 120 seconds
