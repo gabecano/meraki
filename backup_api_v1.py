@@ -94,22 +94,14 @@ def get_filepath(FOLDER, NET_NAME):
     Returns:
         file_path: OS specific full file path with extension
     """
-    directory = OS_CWD
-    folder = FOLDER
-    folder_path = os.path.join(directory, folder)
+    folder_path = os.path.join(OS_CWD, FOLDER, NET_NAME)
 
-    # Create the appliance/switch/wireless folders if needed
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
-
-    # Create the network folder if it doesn't exist
-    folder_path = os.path.join(folder_path, NET_NAME)
+    # Create the folder structure if needed
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
 
     # Construct the specific filename, suffix and location
-    file_prefix = time.strftime("%Y%m%d_%H%M%S")
-    filename = file_prefix + ".json"
+    filename = time.strftime("%Y%m%d_%H%M%S") + ".json"
     file_path = os.path.join(folder_path, filename)
     return file_path
 
