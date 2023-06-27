@@ -114,6 +114,7 @@ def process_appliance(NET_ID, NET_NAME):
     parse_net_urls(appliance_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
+    # Document new file in inventory
     file_list.append(file_path)
 
 
@@ -125,7 +126,29 @@ def process_switch(NET_ID, NET_NAME):
     parse_net_urls(switch_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
+    # Document new file in inventory
     file_list.append(file_path)
+
+
+def process_ssids(NET_ID)
+    """
+    Accepts a string NET_ID assumed to have SSIDs
+    Creates URLs specific to SSIDs
+    Calls parsing logic for new URL list on a network
+    Returns nothing
+    """
+    net_url = "/networks/" + NET_ID + "/wireless/ssids"
+    ssid_list = net_dict[NET_ID][net_url]
+    for ele in ssid_list:
+        ssid_num_url = []
+        num = str(ele["number"])
+        # Assume disabled SSIDs have default config, could be false
+        if ele["enabled"]:
+            print("\t", ele["name"], "SSID #", num)
+            for url in ssid_urls:
+                # Create SSID number specific URLs
+                ssid_num_url.append(url.replace("number", num))
+            parse_net_urls(ssid_num_url, NET_ID)
 
 
 def process_wireless(NET_ID, NET_NAME):
@@ -136,20 +159,10 @@ def process_wireless(NET_ID, NET_NAME):
     # Only non-SSID specific settings in call below
     parse_net_urls(wireless_urls, NET_ID)
     # We should know which SSIDs are active now
-    net_url = "/networks/" + NET_ID + "/wireless/ssids"
-    ssid_list = net_dict[NET_ID][net_url]
-    for ele in ssid_list:
-        ssid_num_url = []
-        num = str(ele["number"])
-        # Assume disabled SSIDs have default config, could be false
-        if ele["enabled"]:
-            print("\t", ele["name"], "SSID #", num)
-            # Create SSID number specific versions of all SSID URLs
-            for url in ssid_urls:
-                ssid_num_url.append(url.replace("number", num))
-            parse_net_urls(ssid_num_url, NET_ID)
+    process_ssids(NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
+    # Document new file in inventory
     file_list.append(file_path)
 
 
@@ -188,6 +201,12 @@ def select_prod_nets(ORG_LIST):
 
 
 def parse_net_urls(URL_LIST, NET_ID):
+    """
+    Accepts a URL list and populates in Meraki network ID
+    Calls API against that network ID for all URLs
+    Updated data net_dict data structure
+    """
+    # This function is highly utilized and should be optimized
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
@@ -221,11 +240,12 @@ url_list = build_urls(table)
 appliance_urls = []
 switch_urls = []
 wireless_urls = []
+# Subset of wireless
 ssid_urls = []
 
 for url in url_list:
-    # Come back and fix this later
     if "devices" in url:
+        # Come back and fix this later
         continue
     if "appliance" in url:
         appliance_urls.append(url)
