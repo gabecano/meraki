@@ -6,11 +6,10 @@ import os
 OS_CWD = os.getcwd()
 
 # Open file and print list of contents
-folder_path = os.path.join(OS_CWD, "inventory")
 filename = "20230626_090428.txt"
-inv_filepath = os.path.join(folder_path, filename)
+checkpoint = os.path.join(OS_CWD, "inventory", filename)
 
-with open(inv_filepath, "r") as ifp:
+with open(checkpoint, "r") as ifp:
     inv_list = ifp.readlines()
 
 for file in inv_list:
