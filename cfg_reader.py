@@ -1,11 +1,14 @@
 # Read the stored Json files collected by the backup process
 # Depends on backup_api_v1.py to collect configurations from Dashboard
-
+import api_v1_common as av1c
+import json
 import os
 
+OS_API_KEY = av1c.get_api_key()
 OS_CWD = os.getcwd()
 FILECOUNT = 5
 CFG_LENGTH = 4
+cfg_list = []
 
 
 def verify_cfg_files(CFG_LIST):
@@ -58,17 +61,16 @@ def verify_checkpoint(CHECKPOINT):
             return inv_list
 
 
-def load_cfg_file(FILEPATH):
+def write_cfg_file(FILEPATH):
     """
     Read cfg file from disk.  Convert to API format
-    HTTP PUT to API???
     """
-
-    FILEPATH
     with open(FILEPATH, "r") as cf:
-        contents = cf.readlines()
-        # Strip newlines at end of file here
-        print(contents)
+        json_data = json.load(cf)
+
+    # Strip out initial dictionary entries
+    for ele in json_data:
+        print(ele)
 
 
 # Print 10 most recent checkpoints
@@ -81,4 +83,9 @@ for cp in cp_list[:10]:
 
 filename = input("Enter checkpoint name:")
 print("Verifying checkpoint file...")
-verify_checkpoint(filename)
+inv_list = verify_checkpoint(filename)
+
+for ele in inv_list:
+    cfg_list.append(ele.rstrip())
+
+write_cfg_file(cfg_list[0])

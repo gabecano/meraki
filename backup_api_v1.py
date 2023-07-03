@@ -1,19 +1,11 @@
 # new meraki backup script that leverages version 1 of the API
+import api_v1_common as av1c
 import meraki
 import json
 import os
-import requests
 import time
 
-try:
-    keyfile = open(".meraki.env", "r")
-    # API key needs to be at top of file, pure hex value
-    OS_API_KEY = keyfile.readline().rstrip("\n")
-except FileNotFoundError:
-    # Use this syntax to set the enviroment variables in Windows PowerShell
-    # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
-    OS_API_KEY = os.getenv("TEMP_API_KEY")
-
+OS_API_KEY = av1c.get_api_key()
 OS_CWD = os.getcwd()
 BASE_URL = "https://api.meraki.com/api/v1"
 CFG_CSV = "config_sections.csv"
@@ -59,29 +51,6 @@ def build_net_dict(NET_LIST):
         net_dict[net_id] = {"name": net["name"]}
         net_dict[net_id]["type"] = net_type
     return net_dict
-
-
-def call_api(URL, PAYLOAD=None):
-    """
-    Parameters
-        URL string corresponding to API resource
-        Payload: optional for GET, but required for PUT
-
-    Returns
-        json response from API in a dictionary
-    """
-    # have some try logic here?
-    payload = PAYLOAD
-
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY,
-    }
-
-    response = requests.request("GET", URL, headers=headers, data=payload)
-    json_resp = response.json()
-    return json_resp
 
 
 def get_filepath(FOLDER, NET_NAME):
@@ -166,24 +135,6 @@ def process_wireless(NET_ID, NET_NAME):
     file_list.append(file_path)
 
 
-def read_mappings():
-    """
-    Uses a CSV file to determine what parts of the "config" to collect
-
-    Returns
-    -------
-        table : list(rows) of lists(columns)
-        each row is a URL endpoint, column is the URL parts
-    """
-    mappings = open(CFG_CSV, "r")
-    rows = list(mappings)
-    table = []
-    for i, entry in enumerate(rows):
-        table.append(entry.split(","))
-    mappings.close()
-    return table
-
-
 def select_prod_nets(ORG_LIST):
     """
     Accepts a list of dictionaries containing org info
@@ -195,7 +146,7 @@ def select_prod_nets(ORG_LIST):
     # Throw an error here that we couldn't find the prod org
 
     url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
-    net_list = call_api(url)
+    net_list = av1c.call_api(url)
 
     return net_list
 
@@ -210,7 +161,7 @@ def parse_net_urls(URL_LIST, NET_ID):
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
-        json_data = call_api(new_url)
+        json_data = av1c.call_api(new_url)
         # Human friendly URL that specifies config section
         url_suffix = new_url.removeprefix(BASE_URL)
         # Key is the URL endpoint, value is the data
@@ -233,7 +184,7 @@ net_list = select_prod_nets(my_orgs)
 net_dict = build_net_dict(net_list)
 
 # Load user selected configuration sections and convert to API URL
-table = read_mappings()
+table = av1c.read_mappings()
 url_list = build_urls(table)
 
 # Sort URL based on device type
