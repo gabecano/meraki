@@ -5,11 +5,9 @@ import json
 import os
 import time
 
-OS_API_KEY = av1c.get_api_key()
+OS_API_KEY = av1c.OS_API_KEY
 OS_CWD = os.getcwd()
-BASE_URL = "https://api.meraki.com/api/v1"
-CFG_CSV = "config_sections.csv"
-CFG_JSON = "netconfig.json"
+BASE_URL = av1c.BASE_URL
 
 
 def build_urls(TABLE):

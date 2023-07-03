@@ -2,6 +2,7 @@ import os
 import requests
 
 CFG_CSV = "config_sections.csv"
+BASE_URL = "https://api.meraki.com/api/v1"
 
 
 def get_api_key():
