@@ -8,54 +8,67 @@ FILECOUNT = 5
 CFG_LENGTH = 4
 
 
+def verify_cfg_files(CFG_LIST):
+    """
+    Iterate through a list of config files.
+    Validate existence and length
+    """
+    bad_cfgs = []
+    for file in CFG_LIST:
+        # filename in txt file has newline termination
+        sfile = file.rstrip()
+        try:
+            cf = open(sfile, "r")
+        except FileNotFoundError:
+            bad_cfgs.append(sfile)
+        else:
+            contents = cf.readlines()
+            if len(contents) < CFG_LENGTH:
+                print("This file is too small")
+                print(sfile)
+                bad_cfgs.append(sfile)
+            cf.close()
+
+    return bad_cfgs
+
+
 def verify_checkpoint(CHECKPOINT):
     """
-    Read checkpoint file and verify all included config files exist.
-    Read config files and verify they have substantial configuration
     CHECKPOINT: string with filename and extension
     """
-    missing_files = []
-    valid_checkpoint = True
     cp_file = os.path.join(OS_CWD, "checkpoint", CHECKPOINT)
-
-    # Verify checkpoint file and contents look correct
+    # Verify checkpoint file exists
     try:
-        with open(cp_file, "r") as cpfp:
-            inv_list = cpfp.readlines()
+        cpfp = open(cp_file, "r")
     except FileNotFoundError:
-        print("Could not find checkpoint file")
+        print("Could not find checkpoint file.")
         print(cp_file)
-        valid_checkpoint = False
     else:
-        # Include override logic here for partial checkpoints later
-        # e.g. if checkpoint is for only a single network
-        # All cfg files exist and look correct
-        for file in inv_list:
-            # filename in txt file has newline termination
-            sfile = file.rstrip()
-            try:
-                with open(sfile, "r") as cf:
-                    contents = cf.readlines()
-                    # Discrete entries in config dictionary
-                    if len(contents) < CFG_LENGTH:
-                        print("This file is too small")
-                        valid_checkpoint = False
-            except FileNotFoundError:
-                # Collected here but printed later
-                missing_files.append(file)
-                valid_checkpoint = False
-        if len(inv_list) > FILECOUNT:
-            print("Checkpoint references", len(inv_list), "config files")
-        else:
+        inv_list = cpfp.readlines()
+        bad_files = verify_cfg_files(inv_list)
+        # Override logic here for partial checkpoints later
+        if len(inv_list) < FILECOUNT:
             print("ERROR: Checkpoint contains too few files")
-            valid_checkpoint = False
+        elif len(bad_files) > 0:
+            print("Couldn't open config file(s)")
+            for file in bad_files:
+                print(file)
+        else:
+            print(len(inv_list), "files in checkpoint verified")
+            return inv_list
 
-    if len(missing_files) > 0:
-        print("Couldn't locate these config files")
-        for file in missing_files:
-            print(file.rstrip())
 
-    return valid_checkpoint
+def load_cfg_file(FILEPATH):
+    """
+    Read cfg file from disk.  Convert to API format
+    HTTP PUT to API???
+    """
+
+    FILEPATH
+    with open(FILEPATH, "r") as cf:
+        contents = cf.readlines()
+        # Strip newlines at end of file here
+        print(contents)
 
 
 # Print 10 most recent checkpoints
