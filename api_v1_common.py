@@ -18,7 +18,7 @@ def get_api_key():
         return os_api_key
 
 
-def call_api(URL, PAYLOAD=None):
+def get_api(URL, PAYLOAD=None):
     """
     Parameters
         URL string corresponding to API resource
@@ -37,6 +37,29 @@ def call_api(URL, PAYLOAD=None):
     }
 
     response = requests.request("GET", URL, headers=headers, data=payload)
+    json_resp = response.json()
+    return json_resp
+
+
+def put_api(URL, PAYLOAD=None):
+    """
+    Parameters
+        URL string corresponding to API resource
+        Payload: optional for GET, but required for PUT
+
+    Returns
+        json response from API in a dictionary
+    """
+    # have some try logic here?
+    payload = PAYLOAD
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+    }
+
+    response = requests.request("PUT", URL, headers=headers, data=payload)
     json_resp = response.json()
     return json_resp
 

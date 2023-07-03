@@ -144,7 +144,7 @@ def select_prod_nets(ORG_LIST):
     # Throw an error here that we couldn't find the prod org
 
     url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
-    net_list = av1c.call_api(url)
+    net_list = av1c.get_api(url)
 
     return net_list
 
@@ -159,7 +159,7 @@ def parse_net_urls(URL_LIST, NET_ID):
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
-        json_data = av1c.call_api(new_url)
+        json_data = av1c.get_api(new_url)
         # Human friendly URL that specifies config section
         url_suffix = new_url.removeprefix(BASE_URL)
         # Key is the URL endpoint, value is the data
