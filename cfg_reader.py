@@ -65,12 +65,17 @@ def write_cfg_file(FILEPATH):
     """
     Read cfg file from disk.  Convert to API format
     """
+    omit_fields = ["name", "type"]
     with open(FILEPATH, "r") as cf:
         json_data = json.load(cf)
 
-    # Strip out initial dictionary entries
     for ele in json_data:
-        print(ele)
+        # Strip out initial dictionary entries
+        if ele in omit_fields:
+            pass
+        else:
+            # write to API
+            pass
 
 
 # Print 10 most recent checkpoints
@@ -85,7 +90,9 @@ filename = input("Enter checkpoint name:")
 print("Verifying checkpoint file...")
 inv_list = verify_checkpoint(filename)
 
+# Strip newline from end of config file name
 for ele in inv_list:
     cfg_list.append(ele.rstrip())
 
+# Create dashboard connection
 write_cfg_file(cfg_list[0])
