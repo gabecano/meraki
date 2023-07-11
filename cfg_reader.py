@@ -74,7 +74,7 @@ def write_cfg_file(FILEPATH):
         if ele in omit_fields:
             pass
         else:
-            # write to API
+            # write to API module
             pass
 
 
@@ -95,4 +95,7 @@ for ele in inv_list:
     cfg_list.append(ele.rstrip())
 
 # Create dashboard connection
-write_cfg_file(cfg_list[0])
+for ele in cfg_list:
+    print(ele)
+    if ele == "Test Network":
+        write_cfg_file(ele)
