@@ -96,6 +96,9 @@ for ele in inv_list:
 
 # Create dashboard connection
 for ele in cfg_list:
-    print(ele)
-    if ele == "Test Network":
+    # Only works for Windows OS
+    folder_list = ele.split("\\")
+    net_name = folder_list[-2]
+    if net_name == "SPTest":
+        print("Successfully found SPTest Network")
         write_cfg_file(ele)
