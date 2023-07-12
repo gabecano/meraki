@@ -133,16 +133,25 @@ def process_wireless(NET_ID, NET_NAME):
     file_list.append(file_path)
 
 
-def select_prod_nets(ORG_LIST):
+def select_org_nets(ORG_LIST):
     """
-    Accepts a list of dictionaries containing org info
-    Returns list of networks
+    ORG_LIST: List of dictionaries
+    net_list: List of dictionaries
     """
-    for org in ORG_LIST:
-        if org["name"] == "Signature Performance":
-            org_id = org["id"]
-    # Throw an error here that we couldn't find the prod org
 
+    # Limited to orgs associated with API key
+    for org in ORG_LIST:
+        print(org["name"])
+
+    # Need logic here to catch bad Org Names selection
+    user_org = input("Select Organization:")
+
+    for org in ORG_LIST:
+        if org["name"] == user_org:
+            org_id = org["id"]
+
+    print("Selected organization", user_org)
+    print("Org ID is", org_id)
     url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
     net_list = av1c.get_api(url)
 
@@ -178,7 +187,7 @@ dashboard = meraki.DashboardAPI(OS_API_KEY)
 # Returns JSON payload and outputs some HTTPS status codes
 my_orgs = dashboard.organizations.getOrganizations()
 
-net_list = select_prod_nets(my_orgs)
+net_list = select_org_nets(my_orgs)
 net_dict = build_net_dict(net_list)
 
 # Load user selected configuration sections and convert to API URL
