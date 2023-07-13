@@ -95,6 +95,6 @@ for ele in cfg_list:
     # Only works for Windows OS
     folder_list = ele.split("\\")
     net_name = folder_list[-2]
-    if net_name == "SPTest":
+    if net_name == "Sample Test Network":
         print("Successfully found SPTest Network")
         write_cfg_file(ele)
