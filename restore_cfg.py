@@ -71,8 +71,7 @@ def write_cfg_file(FILEPATH):
         if ele not in omit_fields:
             # write to API module
             url = BASE_URL + ele
-            payload = json_data[ele]
-            print("Writing to\n", url, "\npayload\n", payload)
+            payload = json.dumps(json_data[ele], indent=4)
             av1c.put_api(url, payload)
 
 
