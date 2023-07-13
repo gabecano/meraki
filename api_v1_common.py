@@ -27,16 +27,12 @@ def get_api(URL, PAYLOAD=None):
     Returns
         json response from API in a dictionary
     """
-    # have some try logic here?
-    payload = PAYLOAD
-
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-
-    response = requests.request("GET", URL, headers=headers, data=payload)
+    response = requests.request("GET", URL, headers=headers, data=PAYLOAD)
     json_resp = response.json()
     return json_resp
 
@@ -55,7 +51,6 @@ def put_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-
     response = requests.request("PUT", URL, headers=headers, data=PAYLOAD)
     json_resp = response.json()
     return json_resp
