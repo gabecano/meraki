@@ -75,11 +75,10 @@ def write_cfg_file(FILEPATH):
             pass
 
 
-# Print 10 most recent checkpoints
-print("Most recent checkpoints")
 cp_dir = os.path.join(OS_CWD, "checkpoint")
 cp_list = os.listdir(cp_dir)
 
+print("Ten most recent checkpoints")
 for cp in cp_list[:10]:
     print(cp)
 
