@@ -13,8 +13,7 @@ cfg_list = []
 
 def verify_cfg_files(CFG_LIST):
     """
-    Iterate through a list of config files.
-    Validate existence and length
+    Iterate through a list of config files to validate existence and length
     """
     bad_cfgs = []
     for file in CFG_LIST:
@@ -27,11 +26,8 @@ def verify_cfg_files(CFG_LIST):
         else:
             contents = cf.readlines()
             if len(contents) < CFG_LENGTH:
-                print("This file is too small")
-                print(sfile)
                 bad_cfgs.append(sfile)
             cf.close()
-
     return bad_cfgs
 
 
@@ -55,6 +51,7 @@ def verify_checkpoint(CHECKPOINT):
         elif len(bad_files) > 0:
             print("Couldn't open config file(s)")
             for file in bad_files:
+                print("There was a problem with:")
                 print(file)
         else:
             print(len(inv_list), "files in checkpoint verified")
