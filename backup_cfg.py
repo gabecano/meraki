@@ -133,24 +133,27 @@ def process_wireless(NET_ID, NET_NAME):
     file_list.append(file_path)
 
 
-def select_org_nets(ORG_LIST):
+def select_org_nets(ORG_DATA):
     """
     ORG_LIST: List of dictionaries
     net_list: List of dictionaries
     """
-
+    org_id = None
+    selected_org = None
+    org_list = []
     # Limited to orgs associated with API key
-    for org in ORG_LIST:
+    for org in ORG_DATA:
         print(org["name"])
+        org_list.append(org["name"])
 
-    # Need logic here to catch bad Org Names selection
-    user_org = input("Select Organization:")
+    while selected_org not in org_list:
+        selected_org = input("Please type desired org name:")
 
-    for org in ORG_LIST:
-        if org["name"] == user_org:
+    for org in ORG_DATA:
+        if org["name"] == selected_org:
             org_id = org["id"]
 
-    print("Selected organization", user_org)
+    print("Selected organization", selected_org)
     print("Org ID is", org_id)
     url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
     net_list = av1c.get_api(url)
@@ -162,7 +165,7 @@ def parse_net_urls(URL_LIST, NET_ID):
     """
     Accepts a URL list and populates in Meraki network ID
     Calls API against that network ID for all URLs
-    Updated data net_dict data structure
+    Update data net_dict data structure
     """
     # This function is highly utilized and should be optimized
     for url in URL_LIST:
