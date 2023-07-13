@@ -8,7 +8,7 @@ OS_API_KEY = av1c.get_api_key()
 OS_CWD = os.getcwd()
 FILECOUNT = 5
 CFG_LENGTH = 4
-cfg_list = []
+BASE_URL = av1c.BASE_URL
 
 
 def verify_cfg_files(CFG_LIST):
@@ -68,15 +68,17 @@ def write_cfg_file(FILEPATH):
 
     for ele in json_data:
         # Strip out initial dictionary entries
-        if ele in omit_fields:
-            print("Skipping API for", ele)
-        else:
+        if ele not in omit_fields:
             # write to API module
-            print("Calling API for", ele)
+            url = BASE_URL + ele
+            payload = json_data[ele]
+            print("Writing to\n", url, "\npayload\n", payload)
+            av1c.put_api(url, payload)
 
 
 cp_dir = os.path.join(OS_CWD, "checkpoint")
 cp_list = os.listdir(cp_dir)
+cfg_list = []
 
 print("Ten most recent checkpoints")
 for cp in cp_list[:10]:
