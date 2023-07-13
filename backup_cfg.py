@@ -147,7 +147,7 @@ def select_org_nets(ORG_DATA):
         org_list.append(org["name"])
 
     while selected_org not in org_list:
-        selected_org = input("Please type desired org name:")
+        selected_org = input("Type name of organization to backup:")
 
     for org in ORG_DATA:
         if org["name"] == selected_org:
