@@ -69,10 +69,10 @@ def write_cfg_file(FILEPATH):
     for ele in json_data:
         # Strip out initial dictionary entries
         if ele in omit_fields:
-            pass
+            print("Skipping API for", ele)
         else:
             # write to API module
-            pass
+            print("Calling API for", ele)
 
 
 cp_dir = os.path.join(OS_CWD, "checkpoint")
@@ -82,7 +82,10 @@ print("Ten most recent checkpoints")
 for cp in cp_list[:10]:
     print(cp)
 
-filename = input("Enter checkpoint name:")
+filename = None
+while filename not in cp_list:
+    filename = input("Enter checkpoint name:")
+
 print("Verifying checkpoint file...")
 inv_list = verify_checkpoint(filename)
 
@@ -96,5 +99,5 @@ for ele in cfg_list:
     folder_list = ele.split("\\")
     net_name = folder_list[-2]
     if net_name == "Sample Test Network":
-        print("Successfully found SPTest Network")
+        print("Successfully found", net_name)
         write_cfg_file(ele)
