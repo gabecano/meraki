@@ -3,6 +3,7 @@
 import api_v1_common as av1c
 import json
 import os
+import time
 
 OS_API_KEY = av1c.get_api_key()
 OS_CWD = os.getcwd()
@@ -36,13 +37,14 @@ def verify_checkpoint(CHECKPOINT):
     """
     CHECKPOINT: string with filename and extension
     """
-    cp_file = os.path.join(OS_CWD, "checkpoint", CHECKPOINT)
+    cp_file = os.path.join(cp_dir, CHECKPOINT)
     # Verify checkpoint file exists
     try:
         cpfp = open(cp_file, "r")
     except FileNotFoundError:
         print("Could not find checkpoint file.")
         print(cp_file)
+        quit()
     else:
         inv_list = cpfp.readlines()
         bad_files = verify_cfg_files(inv_list)
@@ -76,6 +78,8 @@ def write_cfg_file(FILEPATH):
             av1c.put_api(url, payload)
 
 
+# Start main
+start_time = time.time()
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
 cp_dir = os.path.join(OS_CWD, "checkpoint",  org_info[0])
@@ -96,11 +100,13 @@ inv_list = verify_checkpoint(filename)
 for ele in inv_list:
     cfg_list.append(ele.rstrip())
 
-# Create dashboard connection
 for ele in cfg_list:
     # Only works for Windows OS
     folder_list = ele.split("\\")
     net_name = folder_list[-2]
-    if net_name == "Sample Test Network":
-        print("Successfully found", net_name)
-        write_cfg_file(ele)
+    print("Processing", net_name)
+    write_cfg_file(ele)
+
+elapsed_time = time.time() - start_time
+print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
+# Script execution takes around 120 seconds
