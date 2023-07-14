@@ -1,6 +1,5 @@
 # new meraki backup script that leverages version 1 of the API
 import api_v1_common as av1c
-import meraki
 import json
 import os
 import time
@@ -155,8 +154,8 @@ def select_org_nets(ORG_DATA):
 
     print("Selected organization", selected_org)
     print("Org ID is", org_id)
-    url = f"https://api.meraki.com/api/v1/organizations/{org_id}/networks"
-    net_list = av1c.get_api(url)
+    new_url = org_url + "/" + org_id + "/networks"
+    net_list = av1c.get_api(new_url)
 
     return net_list
 
@@ -184,12 +183,10 @@ start_time = time.time()
 # Create checkpoint list of config files
 file_list = []
 checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
-
-dashboard = meraki.DashboardAPI(OS_API_KEY)
+org_url = BASE_URL + "/organizations"
 
 # Returns JSON payload and outputs some HTTPS status codes
-my_orgs = dashboard.organizations.getOrganizations()
-
+my_orgs = av1c.get_api(org_url)
 net_list = select_org_nets(my_orgs)
 net_dict = build_net_dict(net_list)
 
