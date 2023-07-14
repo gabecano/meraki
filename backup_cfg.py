@@ -7,6 +7,7 @@ import time
 OS_API_KEY = av1c.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = av1c.BASE_URL
+file_list = []
 
 
 def build_urls(TABLE):
@@ -137,10 +138,10 @@ def select_org(ORG_DATA):
     ORG_DATA: List of dictionaries from API call
     Returns: User selected org as tuple(org name, org id)
     """
-    org_id = None
     selected_org = None
     org_dict = {}
     # Limited to orgs associated with API key
+    print("Available organizations:")
     for org in ORG_DATA:
         print(org["name"])
         org_dict[org["name"]] = org["id"]
@@ -173,18 +174,15 @@ def parse_net_urls(URL_LIST, NET_ID):
 
 # Start main
 start_time = time.time()
-
-# Create checkpoint list of config files
-file_list = []
 org_url = BASE_URL + "/organizations"
 
 # Returns JSON payload and outputs some HTTPS status codes
 my_orgs = av1c.get_api(org_url)
 org_info = select_org(my_orgs)
 new_url = org_url + "/" + org_info[1] + "/networks"
-checkpoint = org_info[0] + "_" + time.strftime("%Y%m%d_%H%M%S") + ".txt"
 net_list = av1c.get_api(new_url)
 net_dict = build_net_dict(net_list)
+print("Networks to process:", len(net_dict))
 
 # Load user selected configuration sections and convert to API URL
 table = av1c.read_mappings()
@@ -229,11 +227,12 @@ for net in net_dict:
         process_wireless(net, net_name)
 
 # Update checkpoint inventory file with all created configs
-folder_path = os.path.join(OS_CWD, "checkpoint")
+folder_path = os.path.join(OS_CWD, "checkpoint", org_info[0])
 
 if not os.path.exists(folder_path):
     os.makedirs(folder_path)
 
+checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
 chkpnt_path = os.path.join(folder_path, checkpoint)
 
 with open(chkpnt_path, "w") as ifp:
