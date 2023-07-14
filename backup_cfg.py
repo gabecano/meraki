@@ -132,32 +132,26 @@ def process_wireless(NET_ID, NET_NAME):
     file_list.append(file_path)
 
 
-def select_org_nets(ORG_DATA):
+def select_org(ORG_DATA):
     """
-    ORG_LIST: List of dictionaries
-    net_list: List of dictionaries
+    ORG_DATA: List of dictionaries from API call
+    Returns: User selected org as tuple(org name, org id)
     """
     org_id = None
     selected_org = None
-    org_list = []
+    org_dict = {}
     # Limited to orgs associated with API key
     for org in ORG_DATA:
         print(org["name"])
-        org_list.append(org["name"])
+        org_dict[org["name"]] = org["id"]
 
-    while selected_org not in org_list:
+    while selected_org not in org_dict:
         selected_org = input("Type name of organization to backup:")
 
-    for org in ORG_DATA:
-        if org["name"] == selected_org:
-            org_id = org["id"]
-
     print("Selected organization", selected_org)
-    print("Org ID is", org_id)
-    new_url = org_url + "/" + org_id + "/networks"
-    net_list = av1c.get_api(new_url)
-
-    return net_list
+    print("Org ID is", org_dict[selected_org])
+    # Pluck selection out and return as tuple
+    return (selected_org, org_dict[selected_org])
 
 
 def parse_net_urls(URL_LIST, NET_ID):
@@ -182,12 +176,14 @@ start_time = time.time()
 
 # Create checkpoint list of config files
 file_list = []
-checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
 org_url = BASE_URL + "/organizations"
 
 # Returns JSON payload and outputs some HTTPS status codes
 my_orgs = av1c.get_api(org_url)
-net_list = select_org_nets(my_orgs)
+org_info = select_org(my_orgs)
+new_url = org_url + "/" + org_info[1] + "/networks"
+checkpoint = org_info[0] + "_" + time.strftime("%Y%m%d_%H%M%S") + ".txt"
+net_list = av1c.get_api(new_url)
 net_dict = build_net_dict(net_list)
 
 # Load user selected configuration sections and convert to API URL
