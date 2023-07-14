@@ -7,7 +7,7 @@ import time
 OS_API_KEY = av1c.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = av1c.BASE_URL
-file_list = []
+cfg_list = []
 
 
 def build_urls(TABLE):
@@ -82,7 +82,7 @@ def process_appliance(NET_ID, NET_NAME):
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
-    file_list.append(file_path)
+    cfg_list.append(file_path)
 
 
 def process_switch(NET_ID, NET_NAME):
@@ -94,7 +94,7 @@ def process_switch(NET_ID, NET_NAME):
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
-    file_list.append(file_path)
+    cfg_list.append(file_path)
 
 
 def process_ssids(NET_ID):
@@ -130,29 +130,7 @@ def process_wireless(NET_ID, NET_NAME):
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
-    file_list.append(file_path)
-
-
-def select_org(ORG_DATA):
-    """
-    ORG_DATA: List of dictionaries from API call
-    Returns: User selected org as tuple(org name, org id)
-    """
-    selected_org = None
-    org_dict = {}
-    # Limited to orgs associated with API key
-    print("Available organizations:")
-    for org in ORG_DATA:
-        print(org["name"])
-        org_dict[org["name"]] = org["id"]
-
-    while selected_org not in org_dict:
-        selected_org = input("Type name of organization to backup:")
-
-    print("Selected organization", selected_org)
-    print("Org ID is", org_dict[selected_org])
-    # Pluck selection out and return as tuple
-    return (selected_org, org_dict[selected_org])
+    cfg_list.append(file_path)
 
 
 def parse_net_urls(URL_LIST, NET_ID):
@@ -174,12 +152,11 @@ def parse_net_urls(URL_LIST, NET_ID):
 
 # Start main
 start_time = time.time()
-org_url = BASE_URL + "/organizations"
 
 # Returns JSON payload and outputs some HTTPS status codes
-my_orgs = av1c.get_api(org_url)
-org_info = select_org(my_orgs)
-new_url = org_url + "/" + org_info[1] + "/networks"
+my_orgs = av1c.get_api(av1c.ORG_URL)
+org_info = av1c.select_org(my_orgs)
+new_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
 net_list = av1c.get_api(new_url)
 net_dict = build_net_dict(net_list)
 print("Networks to process:", len(net_dict))
@@ -236,7 +213,7 @@ checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
 chkpnt_path = os.path.join(folder_path, checkpoint)
 
 with open(chkpnt_path, "w") as ifp:
-    for cfg_file in file_list:
+    for cfg_file in cfg_list:
         ifp.write(cfg_file + "\n")
 
 elapsed_time = time.time() - start_time

@@ -3,6 +3,7 @@ import requests
 
 CFG_CSV = "config_sections.csv"
 BASE_URL = "https://api.meraki.com/api/v1"
+ORG_URL = BASE_URL + "/organizations"
 
 
 def get_api_key():
@@ -72,6 +73,28 @@ def read_mappings():
         table.append(entry.split(","))
     mappings.close()
     return table
+
+
+def select_org(ORG_DATA):
+    """
+    ORG_DATA: List of dictionaries from API call
+    Returns: User selected org as tuple(org name, org id)
+    """
+    selected_org = None
+    org_dict = {}
+    # Limited to orgs associated with API key
+    print("Available organizations:")
+    for org in ORG_DATA:
+        print(org["name"])
+        org_dict[org["name"]] = org["id"]
+
+    while selected_org not in org_dict:
+        selected_org = input("Type name of organization:")
+
+    print("Selected organization", selected_org)
+    print("Org ID is", org_dict[selected_org])
+    # Pluck selection out and return as tuple
+    return (selected_org, org_dict[selected_org])
 
 
 OS_API_KEY = get_api_key()
