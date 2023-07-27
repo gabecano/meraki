@@ -178,8 +178,14 @@ for url in url_list:
         continue
     if "appliance" in url:
         appliance_urls.append(url)
+        # Multiple entry URLs
+        # VLANs
+        # Static Routes
+        # Ports
     if "switch" in url:
         switch_urls.append(url)
+        # Multiple entry URLs
+        # Ports
     if "wireless" in url:
         if "number" in url:
             ssid_urls.append(url)
