@@ -124,7 +124,7 @@ def process_ssids(NET_ID):
 
 def process_vlans(NET_ID):
     """
-    Accepts a string NET_ID assumed to have VLANs
+    Accepts a string NET_ID
     Creates URL entry for each VLAN in a network
     Returns nothing
     """
