@@ -79,6 +79,10 @@ def process_appliance(NET_ID, NET_NAME):
     """
     file_path = get_filepath("appliances", NET_NAME)
     parse_net_urls(appliance_urls, NET_ID)
+    vc_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans/settings"
+    vlan_status = av1c.get_api(vc_url)
+    if vlan_status["vlansEnabled"]:
+        process_vlans(NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -116,6 +120,22 @@ def process_ssids(NET_ID):
                 # Create SSID number specific URLs
                 ssid_num_url.append(url.replace("number", num))
             parse_net_urls(ssid_num_url, NET_ID)
+
+
+def process_vlans(NET_ID):
+    """
+    Accepts a string NET_ID assumed to have VLANs
+    Creates URL entry for each VLAN in a network
+    Returns nothing
+    """
+    net_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans"
+    vlan_list = av1c.get_api(net_url)
+    for ele in vlan_list:
+        num = str(ele["id"])
+        print("\t", ele["name"], "- VLAN", num)
+        vlan_url = net_url + "/" + num
+        # Key is the URL endpoint, value is the data
+        net_dict[NET_ID][vlan_url] = ele
 
 
 def process_wireless(NET_ID, NET_NAME):
@@ -177,7 +197,8 @@ for url in url_list:
         # Come back and fix this later
         continue
     if "appliance" in url:
-        appliance_urls.append(url)
+        if "vlan" not in url:
+            appliance_urls.append(url)
     if "switch" in url:
         switch_urls.append(url)
     if "wireless" in url:
