@@ -1,6 +1,8 @@
 import os
 import requests
+import time
 
+OS_CWD = os.getcwd()
 CFG_CSV = "config_sections.csv"
 BASE_URL = "https://api.meraki.com/api/v1"
 ORG_URL = BASE_URL + "/organizations"
@@ -36,6 +38,39 @@ def get_api(URL, PAYLOAD=None):
     response = requests.request("GET", URL, headers=headers, data=PAYLOAD)
     json_resp = response.json()
     return json_resp
+
+
+def get_filepath(FOLDER, FILENAME):
+    """
+    Generates file and directory structure
+    Parameters:
+        FOLDER: string of network type(appliance, switch, etc)
+        FILENAME: string of name, may include spaces etc
+
+    Returns:
+        file_path: OS specific full file path with extension
+    """
+    folder_path = os.path.join(OS_CWD, FOLDER, FILENAME)
+
+    # Create the folder structure if needed
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Construct the specific filename, suffix and location
+    filename = time.strftime("%Y%m%d_%H%M%S") + ".json"
+    file_path = os.path.join(folder_path, filename)
+    return file_path
+
+
+def process_org(ORG_INFO):
+    """
+        ORG_INFO: Data structure from API
+        Parse and extract list of networks.
+        Store list of networks in a config file
+    """
+    org_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
+    net_list = get_api(org_url)
+    return net_list
 
 
 def put_api(URL, PAYLOAD=None):

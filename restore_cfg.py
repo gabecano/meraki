@@ -12,6 +12,11 @@ CFG_LENGTH = 4
 BASE_URL = av1c.BASE_URL
 cfg_list = []
 
+def validate_network(NET_NAME)
+    """
+    Accepts a Network Name and verifies the included network exists
+    """
+
 
 def verify_cfg_files(CFG_LIST):
     """
@@ -82,6 +87,7 @@ def write_cfg_file(FILEPATH):
 start_time = time.time()
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
+net_list = av1c.process_org(org_info)
 cp_dir = os.path.join(OS_CWD, "checkpoint",  org_info[0])
 cp_list = os.listdir(cp_dir)
 
