@@ -39,7 +39,7 @@ def build_net_dict(NET_LIST):
     Flatten the list of net dictionaries into a single dictionary
     The net_id is the new key, value is more dictionaries
     { EX_NET_ID :
-        {'name': 'EXMAPLE_NETWORK', 'type': [appliance, switch]},
+        {'name': 'EXAMPLE_NETWORK', 'type': [appliance, switch]},
         ....
     }
     """
