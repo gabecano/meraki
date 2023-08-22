@@ -34,28 +34,6 @@ def build_urls(TABLE):
     return url_list
 
 
-def build_net_dict(NET_LIST):
-    """
-    Flatten the list of net dictionaries into a single dictionary
-    The net_id is the new key, value is more dictionaries
-    { EX_NET_ID :
-        {'name': 'EXAMPLE_NETWORK', 'type': [appliance, switch]},
-        ....
-    }
-    """
-    net_dict = {}
-
-    for net in NET_LIST:
-        net_id = net["id"]
-        net_type = []
-        # Only SPColo MDC - VPN has multiple types.
-        for i in range(len(net["productTypes"])):
-            net_type.append(net["productTypes"][i])
-        net_dict[net_id] = {"name": net["name"]}
-        net_dict[net_id]["type"] = net_type
-    return net_dict
-
-
 def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
@@ -159,15 +137,15 @@ start_time = time.time()
 # Collect network information from orgs
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
-net_list = av1c.process_org(org_info)
+net_info = av1c.process_org(org_info)
 
 # Update config list with discovered networks
 file_path = av1c.get_filepath("networks", org_info[0])
 with open(file_path, "w", encoding="utf-8") as jf:
-    json.dump(net_list, jf, ensure_ascii=False, indent=4)
+    json.dump(net_info, jf, ensure_ascii=False, indent=4)
 cfg_list.append(file_path)
 
-net_dict = build_net_dict(net_list)
+net_dict = av1c.build_net_dict(net_info)
 print("Networks to process:", len(net_dict))
 
 # Load user selected configuration sections and convert to API URL

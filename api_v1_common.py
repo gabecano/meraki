@@ -8,6 +8,28 @@ BASE_URL = "https://api.meraki.com/api/v1"
 ORG_URL = BASE_URL + "/organizations"
 
 
+def build_net_dict(NET_LIST):
+    """
+    Flatten the list of net dictionaries into a single dictionary
+    The net_id is the new key, value is more dictionaries
+    { EX_NET_ID :
+        {'name': 'EXAMPLE_NETWORK', 'type': [appliance, switch]},
+        ....
+    }
+    """
+    net_dict = {}
+
+    for net in NET_LIST:
+        net_id = net["id"]
+        net_type = []
+        # Only SPColo MDC - VPN has multiple types.
+        for i in range(len(net["productTypes"])):
+            net_type.append(net["productTypes"][i])
+        net_dict[net_id] = {"name": net["name"]}
+        net_dict[net_id]["type"] = net_type
+    return net_dict
+
+
 def get_api_key():
     try:
         keyfile = open(".meraki.env", "r")
@@ -71,6 +93,25 @@ def process_org(ORG_INFO):
     org_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_url)
     return net_list
+
+
+def post_api(URL, PAYLOAD=None):
+    """
+    Parameters
+        URL string corresponding to API resource
+        Payload: optional for GET, but required for PUT and POST
+
+    Returns
+        json response from API in a dictionary
+    """
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+    }
+    response = requests.request("POST", URL, headers=headers, data=PAYLOAD)
+    json_resp = response.json()
+    return json_resp
 
 
 def put_api(URL, PAYLOAD=None):

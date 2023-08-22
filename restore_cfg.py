@@ -36,6 +36,7 @@ def verify_cfg_files(CFG_LIST):
 def verify_checkpoint(CHECKPOINT):
     """
     CHECKPOINT: string with filename and extension
+    Returns inv_list list of full filenames of json configs
     """
     cp_file = os.path.join(cp_dir, CHECKPOINT)
     # Verify checkpoint file exists
@@ -61,15 +62,54 @@ def verify_checkpoint(CHECKPOINT):
             return inv_list
 
 
-def verify_network(NET_INFO):
+def verify_net_names(INV_LIST):
     """
     Check that the network exists and create the missing ones
+    INV_LIST: list of full config filenames
     """
-    net_id = NET_INFO["id"]
-    net_name = NET_INFO["name"]
-    print(net_id)
-    print(net_name)
-    # if fails create
+    org_net_names = []
+    payload = {}
+    net_info = av1c.process_org(org_info)
+    net_dict = av1c.build_net_dict(net_info)
+    for net in net_dict:
+        org_net_names.append(net_dict[net]["name"])
+    for ele in inv_list:
+        folder_list = ele.split("\\")
+        net_name = folder_list[-2]
+        if net_name == org_info[0]:
+            continue
+        if net_name not in org_net_names:
+            print(net_name, "missing")
+            with open(ele, "r") as cf:
+                json_data = json.load(cf)
+            payload["name"] = json_data["name"]
+            payload["productTypes"] = json_data["type"]
+            payload = json.dumps(payload, indent=4)
+            # create network
+            av1c.post_api(org_url, payload)
+            print("Created network", net_name)
+            # Update net id function needed here
+            update_net_id(net_name, ele)
+
+
+def update_net_id(NET_NAME, FILENAME):
+    """
+    Gather the net id of a network
+    Update a config file with the new netid
+    """
+    net_info = av1c.process_org(org_info)
+    for net in net_info:
+        if NET_NAME == net_info[net]["name"]:
+            print("Found mactching network name")
+            new_net_id = net_info[net]["id"]
+            print("New net id is", new_net_id)
+
+        # Find config file with the same name
+        print("Starting replacement for", NET_NAME, "in", FILENAME)
+        with open(FILENAME, "r") as cf:
+            json_data = json.load(cf)
+        print(type(json_data), json_data)
+        quit()
 
 
 def write_cfg_file(FILEPATH):
@@ -93,14 +133,9 @@ def write_cfg_file(FILEPATH):
 start_time = time.time()
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
-net_list = av1c.process_org(org_info)
+org_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
 cp_dir = os.path.join(OS_CWD, "checkpoint",  org_info[0])
 cp_list = os.listdir(cp_dir)
-
-new_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
-net_list = av1c.get_api(new_url)
-for entry in net_list:
-    verify_network(entry)
 
 print("Ten most recent checkpoints")
 for cp in cp_list[:10]:
@@ -114,10 +149,11 @@ print("Verifying checkpoint file...")
 inv_list = verify_checkpoint(filename)
 
 # Strip newline from end of config file name
-for ele in inv_list:
-    cfg_list.append(ele.rstrip())
+for x in range(len(inv_list)):
+    inv_list[x] = inv_list[x].rstrip()
 
-for ele in cfg_list:
+verify_net_names(inv_list)
+for ele in inv_list:
     # Only works for Windows OS
     folder_list = ele.split("\\")
     net_name = folder_list[-2]
