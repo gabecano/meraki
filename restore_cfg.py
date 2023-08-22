@@ -12,11 +12,6 @@ CFG_LENGTH = 4
 BASE_URL = av1c.BASE_URL
 cfg_list = []
 
-def validate_network(NET_NAME)
-    """
-    Accepts a Network Name and verifies the included network exists
-    """
-
 
 def verify_cfg_files(CFG_LIST):
     """
@@ -72,6 +67,7 @@ def verify_network(NET_INFO):
     """
     net_id = NET_INFO["id"]
     net_name = NET_INFO["name"]
+    print(net_id)
     print(net_name)
     # if fails create
 
