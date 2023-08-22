@@ -8,6 +8,11 @@ OS_API_KEY = av1c.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = av1c.BASE_URL
 cfg_list = []
+appliance_urls = []
+switch_urls = []
+wireless_urls = []
+# Subset of wireless
+ssid_urls = []
 
 
 def build_urls(TABLE):
@@ -34,7 +39,7 @@ def build_net_dict(NET_LIST):
     Flatten the list of net dictionaries into a single dictionary
     The net_id is the new key, value is more dictionaries
     { EX_NET_ID :
-        {'name': 'EXMAPLE_NETWORK', 'type': [appliance, switch]},
+        {'name': 'EXAMPLE_NETWORK', 'type': [appliance, switch]},
         ....
     }
     """
@@ -51,33 +56,11 @@ def build_net_dict(NET_LIST):
     return net_dict
 
 
-def get_filepath(FOLDER, NET_NAME):
-    """
-    Generates file and directory structure
-    Parameters:
-        FOLDER: string of network type(appliance, switch, etc)
-        NET_NAME: string of name, may include spaces etc
-
-    Returns:
-        file_path: OS specific full file path with extension
-    """
-    folder_path = os.path.join(OS_CWD, FOLDER, NET_NAME)
-
-    # Create the folder structure if needed
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
-
-    # Construct the specific filename, suffix and location
-    filename = time.strftime("%Y%m%d_%H%M%S") + ".json"
-    file_path = os.path.join(folder_path, filename)
-    return file_path
-
-
 def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
     """
-    file_path = get_filepath("appliances", NET_NAME)
+    file_path = av1c.get_filepath("appliances", NET_NAME)
     parse_net_urls(appliance_urls, NET_ID)
     vc_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans/settings"
     vlan_status = av1c.get_api(vc_url)
@@ -93,7 +76,7 @@ def process_switch(NET_ID, NET_NAME):
     """
     Gather configuration on switches in a network
     """
-    file_path = get_filepath("switches", NET_NAME)
+    file_path = av1c.get_filepath("switches", NET_NAME)
     parse_net_urls(switch_urls, NET_ID)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
@@ -142,7 +125,7 @@ def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
-    file_path = get_filepath("wireless", NET_NAME)
+    file_path = av1c.get_filepath("wireless", NET_NAME)
     # Only non-SSID specific settings in call below
     parse_net_urls(wireless_urls, NET_ID)
     # We should know which SSIDs are active now
@@ -173,24 +156,23 @@ def parse_net_urls(URL_LIST, NET_ID):
 # Start main
 start_time = time.time()
 
-# Returns JSON payload and outputs some HTTPS status codes
+# Collect network information from orgs
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
-new_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
-net_list = av1c.get_api(new_url)
+net_list = av1c.process_org(org_info)
+
+# Update config list with discovered networks
+file_path = av1c.get_filepath("networks", org_info[0])
+with open(file_path, "w", encoding="utf-8") as jf:
+    json.dump(net_list, jf, ensure_ascii=False, indent=4)
+cfg_list.append(file_path)
+
 net_dict = build_net_dict(net_list)
 print("Networks to process:", len(net_dict))
 
 # Load user selected configuration sections and convert to API URL
 table = av1c.read_mappings()
 url_list = build_urls(table)
-
-# Sort URL based on device type
-appliance_urls = []
-switch_urls = []
-wireless_urls = []
-# Subset of wireless
-ssid_urls = []
 
 for url in url_list:
     if "devices" in url:

@@ -12,6 +12,11 @@ CFG_LENGTH = 4
 BASE_URL = av1c.BASE_URL
 cfg_list = []
 
+def validate_network(NET_NAME)
+    """
+    Accepts a Network Name and verifies the included network exists
+    """
+
 
 def verify_cfg_files(CFG_LIST):
     """
@@ -61,6 +66,15 @@ def verify_checkpoint(CHECKPOINT):
             return inv_list
 
 
+def verify_network(NET_INFO):
+    """
+    Check that the network exists and create the missing ones
+    """
+    net_id = NET_INFO["id"]
+    # Call and get infor for net ID
+    # if fails create
+
+
 def write_cfg_file(FILEPATH):
     """
     Read cfg file from disk.  Convert to API format
@@ -82,8 +96,14 @@ def write_cfg_file(FILEPATH):
 start_time = time.time()
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
+net_list = av1c.process_org(org_info)
 cp_dir = os.path.join(OS_CWD, "checkpoint",  org_info[0])
 cp_list = os.listdir(cp_dir)
+
+new_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
+net_list = av1c.get_api(new_url)
+for entry in net_list:
+    verify_network(entry)
 
 print("Ten most recent checkpoints")
 for cp in cp_list[:10]:
