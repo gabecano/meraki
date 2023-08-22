@@ -158,6 +158,9 @@ def select_org(ORG_DATA):
     """
     selected_org = None
     org_dict = {}
+    if len(ORG_DATA) == 0:
+        print("Was unable to retreive organizations.  Check API Access")
+        quit()
     # Limited to orgs associated with API key
     print("Available organizations:")
     for org in ORG_DATA:
