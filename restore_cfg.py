@@ -71,7 +71,8 @@ def verify_network(NET_INFO):
     Check that the network exists and create the missing ones
     """
     net_id = NET_INFO["id"]
-    # Call and get infor for net ID
+    net_name = NET_INFO["name"]
+    print(net_name)
     # if fails create
 
 
