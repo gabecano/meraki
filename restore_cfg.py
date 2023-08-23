@@ -3,6 +3,7 @@
 import api_v1_common as av1c
 import json
 import os
+import re
 import time
 
 OS_API_KEY = av1c.get_api_key()
@@ -48,6 +49,7 @@ def verify_checkpoint(CHECKPOINT):
         quit()
     else:
         inv_list = cpfp.readlines()
+        cpfp.close()
         bad_files = verify_cfg_files(inv_list)
         # Override logic here for partial checkpoints later
         if len(inv_list) < FILECOUNT:
@@ -58,29 +60,32 @@ def verify_checkpoint(CHECKPOINT):
                 print("There was a problem with:")
                 print(file)
         else:
+            # Strip newline from end of config file name
+            for x in range(len(inv_list)):
+                inv_list[x] = inv_list[x].rstrip()
             print(len(inv_list), "files in checkpoint verified")
             return inv_list
 
 
 def verify_net_names(INV_LIST):
     """
-    Check that all network names exists and create the missing ones
-    INV_LIST: config filenames that contains network information for org
+    Check that all network names exist or create the missing ones
+    INV_LIST: config file that contains network information for org
     """
     with open(INV_LIST, "r") as cf:
         cp_net_info = json.load(cf)
 
-    temp_net_dict = {}    # Stores key of net name and value of true or false
+    temp_net_dict = {}  # Stores key of net name and value of true or false
     payload = {}
     for cp_net in cp_net_info:
-        temp_net_dict[cp_net['name']] = False
+        temp_net_dict[cp_net["name"]] = False
         for net in net_info:
-            if cp_net['name'] == net['name']:
-                temp_net_dict[cp_net['name']] = True
+            if cp_net["name"] == net["name"]:
+                temp_net_dict[cp_net["name"]] = True
     # Compare the checkpoint nets with the true/false hash table
     for net in cp_net_info:
-        if not temp_net_dict[net['name']]:
-            print("Did not find network", net["name"])
+        if not temp_net_dict[net["name"]]:
+            print("Creating missing network", net["name"])
             payload["name"] = net["name"]
             payload["productTypes"] = net["productTypes"]
             payload = json.dumps(payload, indent=4)
@@ -89,43 +94,49 @@ def verify_net_names(INV_LIST):
 
 
 def verify_net_ids(INV_LIST):
-
     with open(INV_LIST, "r") as cf:
         cp_net_info = json.load(cf)
 
-    temp_net_dict = {}    # Stores key of net name and value of true or false
+    temp_net_dict = {}  # Stores key of net name and value of true or false
     # payload = {}
     for cp_net in cp_net_info:
-        temp_net_dict[cp_net['id']] = False
+        temp_net_dict[cp_net["id"]] = False
         for net in net_info:
-            if cp_net['id'] == net['id']:
-                temp_net_dict[cp_net['id']] = True
+            if cp_net["id"] == net["id"]:
+                temp_net_dict[cp_net["id"]] = True
     # Compare the checkpoint nets with the true/false hash table
     for net in cp_net_info:
-        if not temp_net_dict[net['id']]:
-            # Need to identify file to change
-            print("found a mismatched net id", net['name'])
-            quit()
-            # update_net_id(net['name'], ele)
+        if not temp_net_dict[net["id"]]:
+            print("Found a mismatched network id for", net["name"])
+            update_net_id(net["name"], cp_net_info)
 
 
-def update_net_id(NET_NAME, FILENAME):
+def update_net_id(NET_NAME, CP_NET_INFO):
     """
     Gather the net id of a network
     Update a config file with the new netid
     """
+    file_to_mod = None
     for net in net_info:
-        if NET_NAME == net_info[net]["name"]:
-            print("Found mactching network name")
-            new_net_id = net_info[net]["id"]
-            print("New net id is", new_net_id)
+        if NET_NAME == net["name"]:
+            new_net_id = net["id"]
 
-        # Find config file with the same name
-        print("Starting replacement for", NET_NAME, "in", FILENAME)
-        with open(FILENAME, "r") as cf:
-            json_data = json.load(cf)
-        print(type(json_data), json_data)
-        quit()
+    for file in inv_list:
+        if NET_NAME in file:
+            file_to_mod = file
+            print("Found matching config file")
+            with open(file, "r") as ftm:
+                content = ftm.readlines()
+
+    r_str = new_net_id + "/"
+    new_content = []
+    for line in content:
+        new_content.append(re.sub("._\d+/", r_str, line))
+    print("Updating network id in config file")
+    with open(file_to_mod, "w") as ftm:
+        ftm.writelines(new_content)
+    print("Network id in file updated:")
+    print(file_to_mod)
 
 
 def write_cfg_file(FILEPATH):
@@ -151,7 +162,7 @@ my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
 net_info = av1c.process_org(org_info)
 org_url = av1c.ORG_URL + "/" + org_info[1] + "/networks"
-cp_dir = os.path.join(OS_CWD, "checkpoint",  org_info[0])
+cp_dir = os.path.join(OS_CWD, "checkpoint", org_info[0])
 cp_list = os.listdir(cp_dir)
 
 print("Ten most recent checkpoints")
@@ -164,10 +175,6 @@ while filename not in cp_list:
 
 print("Verifying checkpoint file...")
 inv_list = verify_checkpoint(filename)
-
-# Strip newline from end of config file name
-for x in range(len(inv_list)):
-    inv_list[x] = inv_list[x].rstrip()
 
 verify_net_names(inv_list[0])
 verify_net_ids(inv_list[0])
