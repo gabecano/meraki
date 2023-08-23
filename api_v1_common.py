@@ -14,7 +14,6 @@ def build_net_dict(NET_LIST):
     The net_id is the new key, value is more dictionaries
     { EX_NET_ID :
         {'name': 'EXAMPLE_NETWORK', 'type': [appliance, switch]},
-        ....
     }
     """
     net_dict = {}
@@ -48,7 +47,6 @@ def get_api(URL, PAYLOAD=None):
     Parameters
         URL string corresponding to API resource
         Payload: optional for GET, but required for PUT
-
     Returns
         json response from API in a dictionary
     """
@@ -68,7 +66,6 @@ def get_filepath(FOLDER, FILENAME):
     Parameters:
         FOLDER: string of network type(appliance, switch, etc)
         FILENAME: string of name, may include spaces etc
-
     Returns:
         file_path: OS specific full file path with extension
     """
@@ -86,9 +83,9 @@ def get_filepath(FOLDER, FILENAME):
 
 def process_org(ORG_INFO):
     """
-        ORG_INFO: Data structure from API
-        Parse and extract list of networks.
-        Store list of networks in a config file
+    ORG_INFO: Data structure from API
+    Parse and extract list of networks.
+    Store list of networks in a config file
     """
     org_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_url)
@@ -100,7 +97,6 @@ def post_api(URL, PAYLOAD=None):
     Parameters
         URL string corresponding to API resource
         Payload: optional for GET, but required for PUT and POST
-
     Returns
         json response from API in a dictionary
     """
@@ -118,8 +114,7 @@ def put_api(URL, PAYLOAD=None):
     """
     Parameters
         URL string corresponding to API resource
-        Payload: optional for GET, but required for PUT
-
+        Payload: optional for GET, but required for PUT and POST
     Returns
         json response from API in a dictionary
     """
@@ -136,9 +131,7 @@ def put_api(URL, PAYLOAD=None):
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
-
     Returns
-    -------
         table : list(rows) of lists(columns)
         each row is a URL endpoint, column is the URL parts
     """
