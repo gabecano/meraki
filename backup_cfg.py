@@ -144,9 +144,11 @@ def parse_serial_urls(URL_LIST, NET_ID):
     """
     serial_nums = []
     serial_data = av1c.get_api(dev_url)
+    url_suffix = dev_url.removeprefix(BASE_URL)
+    net_dict[NET_ID][url_suffix] = serial_data
     for ele in serial_data:
         serial_nums.append(ele["serial"])
-    print(serial_nums)
+        print("\t", ele["name"])
     # This function is highly utilized and should be optimized
     for url in URL_LIST:
         for ser in serial_nums:
