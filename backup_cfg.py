@@ -40,12 +40,13 @@ def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
     """
-    file_path = av1c.get_filepath("appliances", NET_NAME)
     parse_net_urls(appliance_urls, NET_ID)
+    parse_serial_urls(app_serial_url, NET_ID)
     vc_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans/settings"
     vlan_status = av1c.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
         process_vlans(NET_ID)
+    file_path = av1c.get_filepath("appliances", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -106,11 +107,12 @@ def process_wireless(NET_ID, NET_NAME):
     """
     Gather configuration on wireless APs in a network
     """
-    file_path = av1c.get_filepath("wireless", NET_NAME)
     # Only non-SSID specific settings in call below
     parse_net_urls(wireless_urls, NET_ID)
+    parse_serial_urls(ap_serial_url, NET_ID)
     # We should know which SSIDs are active now
     process_ssids(NET_ID)
+    file_path = av1c.get_filepath("wireless", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -142,7 +144,6 @@ def parse_serial_urls(URL_LIST, NET_ID):
     """
     serial_nums = []
     serial_data = av1c.get_api(dev_url)
-    print(serial_data)
     for ele in serial_data:
         serial_nums.append(ele["serial"])
     print(serial_nums)
