@@ -11,7 +11,7 @@ networks,networkId,appliance,trafficShaping
 networks,networkId,appliance,trafficShaping,rules
 networks,networkId,appliance,trafficShaping,uplinkBandwidth
 networks,networkId,appliance,trafficShaping,uplinkSelection
-devices,serial,appliance,uplinks,setting
+devices,serial,appliance,uplinks,settings
 networks,networkId,appliance,vlans
 networks,networkId,appliance,vpn,siteToSiteVpn
 networks,networkId,appliance,vpn,thirdPartyVPNPeers
