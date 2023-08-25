@@ -11,7 +11,9 @@ cfg_list = []
 appliance_urls = []
 switch_urls = []
 wireless_urls = []
-# Subset of wireless
+app_serial_url = []
+sw_serial_url = []
+ap_serial_url = []
 ssid_urls = []
 
 
@@ -54,8 +56,9 @@ def process_switch(NET_ID, NET_NAME):
     """
     Gather configuration on switches in a network
     """
-    file_path = av1c.get_filepath("switches", NET_NAME)
     parse_net_urls(switch_urls, NET_ID)
+    parse_serial_urls(sw_serial_url, NET_ID)
+    file_path = av1c.get_filepath("switches", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -131,6 +134,30 @@ def parse_net_urls(URL_LIST, NET_ID):
         net_dict[NET_ID][url_suffix] = json_data
 
 
+def parse_serial_urls(URL_LIST, NET_ID):
+    """
+    Accepts a URL list and serial number list
+    Calls API against list of serial numbers for all URLs
+    Update data net_dict data structure
+    """
+    serial_nums = []
+    serial_data = av1c.get_api(dev_url)
+    print(serial_data)
+    for ele in serial_data:
+        serial_nums.append(ele["serial"])
+    print(serial_nums)
+    # This function is highly utilized and should be optimized
+    for url in URL_LIST:
+        for ser in serial_nums:
+            # Replace generic URL with actual endpoint URL
+            new_url = url.replace("serial", ser)
+            json_data = av1c.get_api(new_url)
+            # Human friendly URL that specifies config section
+            url_suffix = new_url.removeprefix(BASE_URL)
+            # Key is the URL endpoint, value is the data
+            net_dict[NET_ID][url_suffix] = json_data
+
+
 # Start main
 start_time = time.time()
 
@@ -153,19 +180,22 @@ table = av1c.read_mappings()
 url_list = build_urls(table)
 
 for url in url_list:
-    if "devices" in url:
-        # Come back and fix this later
-        continue
     if "appliance" in url:
-        if "vlan" not in url:
+        if "devices" in url:
+            app_serial_url.append(url)
+        elif "vlan" not in url:
             appliance_urls.append(url)
     if "switch" in url:
-        switch_urls.append(url)
+        if "devices" in url:
+            sw_serial_url.append(url)
+        else:
+            switch_urls.append(url)
     if "wireless" in url:
         if "number" in url:
             ssid_urls.append(url)
-        else:
-            # Generic MR query
+        elif "devices" in url:
+            ap_serial_url.append(url)
+        else:  # Generic MR query
             wireless_urls.append(url)
 
 # Run API calls type for network type
@@ -173,6 +203,7 @@ for net in net_dict:
     # Breaks if network has more than one type
     net_name = net_dict[net]["name"]
     net_type = net_dict[net]["type"][0]
+    dev_url = BASE_URL + "/networks/" + net + "/devices"
 
     if net_type == "appliance":
         print("Processing appliances in", net_name)
