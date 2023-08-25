@@ -173,7 +173,7 @@ filename = None
 while filename not in cp_list:
     filename = input("Enter checkpoint name:")
 
-print("Verifying checkpoint file...")
+print("Verifying checkpoint files exist...")
 inv_list = verify_checkpoint(filename)
 
 verify_net_names(inv_list[0])
