@@ -29,7 +29,7 @@ print(response)
 print(json_resp)
 
 
-url = BASE_URL + "/networks/N_664280945037232685/wireless/ssids/14"
+url = BASE_URL + "/networks/N_828099381482768226/appliance/vpn/vpnFirewallRules"
 
 response = requests.request("GET", url, headers=headers, data=None)
 json_resp = json.dumps(response.json(), indent=4)
