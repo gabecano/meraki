@@ -183,6 +183,7 @@ for ele in inv_list:
     # Only works for Windows OS
     folder_list = ele.split("\\")
     net_name = folder_list[-2]
+    # Skip the file listing the constituent networks
     if net_name == org_info[0]:
         continue
     print("Processing", net_name)
