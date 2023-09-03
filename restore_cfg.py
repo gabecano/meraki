@@ -131,7 +131,7 @@ def update_net_id(NET_NAME, CP_NET_INFO):
     r_str = new_net_id + "/"
     new_content = []
     for line in content:
-        new_content.append(re.sub("._\d+/", r_str, line))
+        new_content.append(re.sub("._[0-9]+/", r_str, line))
     print("Updating network id in config file")
     with open(file_to_mod, "w") as ftm:
         ftm.writelines(new_content)
