@@ -169,20 +169,10 @@ my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
 net_info = av1c.process_org(org_info)
 
-# Collect SD-WAN firewall rules
-sdwan_url = BASE_URL + "/organizations/" + \
-    org_info[1] + "/appliance/vpn/vpnFirewallRules"
-sdwan_fw = av1c.get_api(sdwan_url)
-
-vpn_url = BASE_URL + "/organizations/" + \
-    org_info[1] + "/appliance/vpn/thirdPartyVPNPeers"
-vpn = av1c.get_api(vpn_url)
-
+# Update config list with discovered networks
 file_path = av1c.get_filepath("networks", org_info[0])
 with open(file_path, "w", encoding="utf-8") as jf:
     json.dump(net_info, jf, ensure_ascii=False, indent=4)
-    json.dump(sdwan_fw["rules"], jf, ensure_ascii=False, indent=4)
-    json.dump(vpn["peers"], jf, ensure_ascii=False, indent=4)
 cfg_list.append(file_path)
 
 net_dict = av1c.build_net_dict(net_info)

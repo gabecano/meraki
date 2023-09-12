@@ -1,5 +1,5 @@
 networks,networkId,appliance,contentFiltering
-networks,networkId,appliance,firewall,l3FirewallRules
+networks,networkId,appliance,firewall,l3FirewallRulessettings
 networks,networkId,appliance,firewall,l7FirewallRules
 networks,networkId,appliance,firewall,oneToManyNatRules
 networks,networkId,appliance,firewall,oneToOneNatRules
@@ -14,6 +14,8 @@ networks,networkId,appliance,trafficShaping,uplinkSelection
 devices,serial,appliance,uplinks,settings
 networks,networkId,appliance,vlans
 networks,networkId,appliance,vpn,siteToSiteVpn
+networks,networkId,appliance,vpn,thirdPartyVPNPeers
+networks,networkId,appliance,vpn,vpnFirewallRules
 networks,networkId,appliance,warmSpare
 networks,networkId,appliance,ports
 networks,networkId,switch,linkAggregations

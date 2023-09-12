@@ -6,14 +6,12 @@ OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
 
 print(OS_API_KEY)
-url = BASE_URL + "/networks/N_828099381482768226/appliance/vpn/siteToSiteVpn"
+url = BASE_URL + "/networks/N_664280945037232685/wireless/ssids"
 
-payload = {
-    "bandwidthLimits": {
-        "wan1": {"limitUp": 1000000, "limitDown": 1000000},
-        "cellular": {"limitUp": None, "limitDown": None},
-    }
-}
+payload = {'bandwidthLimits':
+           {'wan1': {'limitUp': 1000000,
+            'limitDown': 1000000},
+            'cellular': {'limitUp': None, 'limitDown': None}}}
 
 json_payload = json.dumps(payload, indent=4)
 
@@ -22,6 +20,14 @@ headers = {
     "Accept": "application/json",
     "X-Cisco-Meraki-API-Key": OS_API_KEY,
 }
+
+response = requests.request("GET", url, headers=headers, data=None)
+json_resp = json.dumps(response.json(), indent=4)
+print(response)
+print(json_resp)
+
+
+url = BASE_URL + "/networks/N_664280945037232685/wireless/ssids/14"
 
 response = requests.request("GET", url, headers=headers, data=None)
 json_resp = json.dumps(response.json(), indent=4)
