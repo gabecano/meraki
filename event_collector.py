@@ -7,7 +7,7 @@ OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
 filename = "SAMPLE_EVENTS"
 
-url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=100"
+url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=10"
 
 
 headers = {
@@ -19,14 +19,19 @@ headers = {
 response = requests.request("GET", url, headers=headers, data=None)
 json_resp = json.dumps(response.json(), indent=4)
 data = response.json()
-sheet = "vSphere Info"
+print(json_resp)
+
+sheet = "Default"
 row_index = 1
-header = ["Username", "Event", "Device Name", "EXAMPLE"]
+header = ["Timestamp", "Client", "Event", "Device Name"]
 excelhelper.write_row(header, sheet, filename, row_index)
+
+# Data processing
 for entry in data["events"]:
-    user = entry["clientDescription"]
-    event = entry["description"]
+    client_des = entry["clientDescription"]
     dev_name = entry["deviceName"]
-    new_row = [user, event, dev_name]
+    event = entry["description"]
+    timestamp = entry["occurredAt"]
+    new_row = [timestamp, client_des, event, dev_name]
     row_index += 1
     excelhelper.write_row(new_row, sheet, filename, row_index)

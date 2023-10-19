@@ -5,15 +5,16 @@ from openpyxl import Workbook
 wb = Workbook()
 
 # Sheet exists by default
-wb["Sheet"].title = "vSphere Info"
+wb["Sheet"].title = "Default"
 
 
-def write_row(LIST, SHEET, FILENAME, ROW):
+def write_row(LIST, SHEET, FILENAME, ROW_INDX):
     """
     INPUT:
         LIST:     list
         SHEET:    string
         FILENAME: string
+        ROW_INDX: int
     Take list and write it to cells
     """
     # 1 based index
@@ -23,6 +24,6 @@ def write_row(LIST, SHEET, FILENAME, ROW):
     active_ws = wb[SHEET]
     for i in range(len(LIST)):
         # i = 0 on first run
-        active_ws.cell(ROW, col + i).value = LIST[i]
+        active_ws.cell(ROW_INDX, col + i).value = LIST[i]
 
     wb.save(FILENAME + ".xlsx")
