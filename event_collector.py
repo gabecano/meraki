@@ -7,6 +7,8 @@ OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
 filename = "SAMPLE_EVENTS"
 
+# Need to filter here on better criteria
+# https://developer.cisco.com/meraki/api-v1/get-network-events/
 url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=10"
 
 
