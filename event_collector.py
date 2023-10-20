@@ -5,13 +5,16 @@ import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
+ORG_ID = 933359
 filename = "SAMPLE_EVENTS"
 client_db = {}
 
 # Need to filter here on better criteria
 # https://developer.cisco.com/meraki/api-v1/get-network-events/
-url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=100"
+# NET1 = L_600104650347137153
+# NET2 =
 
+url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=100"
 
 headers = {
     "Content-Type": "application/json",
