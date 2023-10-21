@@ -5,7 +5,6 @@ import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
-ORG_ID = 933359
 filename = "SAMPLE_EVENTS"
 client_db = {}
 
@@ -14,7 +13,25 @@ client_db = {}
 # NET1 = L_600104650347137153
 # NET2 =
 
-url = BASE_URL + "/networks/N_664280945037232685" + "/events?perPage=100"
+# Collect network information from orgs
+my_orgs = av1c.get_api(av1c.ORG_URL)
+org_info = av1c.select_org(my_orgs)
+net_info = av1c.process_org(org_info)
+net_dict = av1c.build_net_dict(net_info)
+
+# Debug network info collection
+# json_net_info = json.dumps(net_info, indent=4)
+# print(json_net_info)
+# json_net_data = json.dumps(net_dict, indent=4)
+# print(json_net_data)
+# Check if networks in the org are combined
+
+url = (
+    BASE_URL
+    + "/networks/L_600104650347148288/events?"
+    + "productType=wireless&"  # needed for combined networks
+    + "perPage=100"
+)
 
 headers = {
     "Content-Type": "application/json",
@@ -26,23 +43,52 @@ response = requests.request("GET", url, headers=headers, data=None)
 json_resp = json.dumps(response.json(), indent=4)
 data = response.json()
 
-sheet = "Default"
-row_index = 1
-header = ["Timestamp", "Client", "Event", "Device Name"]
-excelhelper.write_row(header, sheet, filename, row_index)
 
-# Data processing
-for entry in data["events"]:
-    client_des = entry["clientDescription"]
-    if client_des not in client_db.keys():
-        client_db[client_des] = []
-    dev_name = entry["deviceName"]
-    event = entry["description"]
-    timestamp = entry["occurredAt"]
-    new_row = [timestamp, client_des, event, dev_name]
-    row_index += 1
-    excelhelper.write_row(new_row, sheet, filename, row_index)
+# Will need to cross reference this with username from Network Wide info
+def combined_network(NET_ID, NET_DICT):
+    """
+    Accept a network ID
+    Check NET_DICT to see if it has multiple network types.
+    Relies on NET_DICT
+    """
+    print(NET_DICT[NET_ID]["type"])
 
-# Created from Event Log.
-# Search for rogue users?
-print(client_db.keys())
+
+def create_excel(DATA):
+    """
+    Take event data and output it to excel
+    """
+
+    sheet = "Default"
+    row_index = 1
+    header = ["Timestamp", "Client", "Event", "Device Name"]
+    excelhelper.write_row(header, sheet, filename, row_index)
+
+    # Data processing
+    for entry in DATA["events"]:
+        client_des = entry["clientDescription"]
+        if client_des not in client_db.keys():
+            client_db[client_des] = []
+        dev_name = entry["deviceName"]
+        event = entry["description"]
+        timestamp = entry["occurredAt"]
+        new_row = [timestamp, client_des, event, dev_name]
+        # For debugging
+        if row_index == 1:
+            print(json.dumps(entry, indent=4))
+        row_index += 1
+        excelhelper.write_row(new_row, sheet, filename, row_index)
+
+    # Created from Event Log.
+    # Search for rogue users?
+    print(client_db.keys())
+
+
+# {client_des: ["Network", "Username"]}
+def build_user_db(CLIENT_DB):
+    """
+    CLIENT_BD: dictionary of client from APs
+    """
+
+
+combined_network("L_600104650347137153", net_dict)
