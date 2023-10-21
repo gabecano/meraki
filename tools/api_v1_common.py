@@ -83,9 +83,10 @@ def get_filepath(FOLDER, FILENAME):
 
 def process_org(ORG_INFO):
     """
-    ORG_INFO: Data structure from API
+    ORG_INFO: Tuple of (org_name, org_id)
     Parse and extract list of networks.
-    Store list of networks in a config file
+    Store
+    RETURNS: list of networks in a config file
     """
     org_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_url)
@@ -147,7 +148,8 @@ def read_mappings():
 def select_org(ORG_DATA):
     """
     ORG_DATA: List of dictionaries from API call
-    Returns: User selected org as tuple(org name, org id)
+    Returns:
+    ORG_INFO: User selected org as tuple(org name, org id)
     """
     selected_org = None
     org_dict = {}
@@ -155,6 +157,14 @@ def select_org(ORG_DATA):
     if type(ORG_DATA) == dict:
         print(ORG_DATA)
         quit()
+
+    # Most Users only have one Organization
+    if len(ORG_DATA) == 1:
+        org_name = ORG_DATA[0]["name"]
+        org_id = ORG_DATA[0]["id"]
+        print("Choosing only available org:", org_name)
+        return (org_name, org_id)
+
     print("Available organizations:")
     for org in ORG_DATA:
         print(org["name"])
