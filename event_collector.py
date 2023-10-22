@@ -33,18 +33,19 @@ def create_excel(DATA):
     table = []
     sheet = "Default"
     row_index = 1
-    header = ["Timestamp", "Client", "Event", "Device Name"]
+    header = ["Timestamp", "Client", "Event", "SSID Name"]
     excelhelper.write_row(header, sheet, filename, row_index)
+    table.append(header)
 
     # Data processing
     for entry in DATA["events"]:
         client_des = entry["clientDescription"]
         if client_des not in client_db.keys():
             client_db[client_des] = []
-        dev_name = entry["deviceName"]
+        ssid_name = entry["ssidName"]
         event = entry["description"]
         timestamp = entry["occurredAt"]
-        new_row = [timestamp, client_des, event, dev_name]
+        new_row = [timestamp, client_des, event, ssid_name]
         table.append(new_row)
         # For debugging
         if row_index == 1:
@@ -74,20 +75,15 @@ def write_mappings(table, filename):
     filename : string
         name of the csv file with assignments
 
-    Returns
-    -------
-        nothing
+    Returns nothing
     """
     outfile = open(filename, "w")
-    rows = ""
+    row_string = ""
     for row in table:
         for cell in row:
-            if "\n" in cell:
-                rows += cell
-            else:
-                rows += cell + ","
-        rows += "\n"
-    outfile.write(rows)
+            row_string += cell + ","
+        row_string += "\n"
+    outfile.write(row_string)
     outfile.close()
 
 
