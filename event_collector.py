@@ -8,40 +8,11 @@ BASE_URL = av1c.BASE_URL
 filename = "SAMPLE_EVENTS"
 client_db = {}
 
-# Need to filter here on better criteria
-# https://developer.cisco.com/meraki/api-v1/get-network-events/
-# NET1 = L_600104650347137153
-# NET2 =
-
 # Collect network information from orgs
 my_orgs = av1c.get_api(av1c.ORG_URL)
 org_info = av1c.select_org(my_orgs)
 net_info = av1c.process_org(org_info)
 net_dict = av1c.build_net_dict(net_info)
-
-# Debug network info collection
-# json_net_info = json.dumps(net_info, indent=4)
-# print(json_net_info)
-# json_net_data = json.dumps(net_dict, indent=4)
-# print(json_net_data)
-# Check if networks in the org are combined
-
-url = (
-    BASE_URL
-    + "/networks/L_600104650347148288/events?"
-    + "productType=wireless&"  # needed for combined networks
-    + "perPage=100"
-)
-
-headers = {
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-    "X-Cisco-Meraki-API-Key": OS_API_KEY,
-}
-
-response = requests.request("GET", url, headers=headers, data=None)
-json_resp = json.dumps(response.json(), indent=4)
-data = response.json()
 
 
 # Will need to cross reference this with username from Network Wide info
@@ -57,6 +28,7 @@ def combined_network(NET_ID, NET_DICT):
 def create_excel(DATA):
     """
     Take event data and output it to excel
+    RETURNS: CLIENT_DB {client_des: []}
     """
 
     sheet = "Default"
@@ -81,7 +53,7 @@ def create_excel(DATA):
 
     # Created from Event Log.
     # Search for rogue users?
-    print(client_db.keys())
+    return client_db
 
 
 # {client_des: ["Network", "Username"]}
@@ -91,4 +63,32 @@ def build_user_db(CLIENT_DB):
     """
 
 
-combined_network("L_600104650347137153", net_dict)
+# Debug network info collection
+# Check if networks in the org are combined
+
+# (Dis)Association is noise
+# WPA Authentication seems relevant
+# https://developer.cisco.com/meraki/api-v1/get-network-events/
+url = (
+    BASE_URL
+    + "/networks/L_600104650347148288/events?"
+    + "productType=wireless&"  # needed for combined networks
+    + "excludedEventTypes[]=association&"
+    + "excludedEventTypes[]=disassociation&"
+    + "excludedEventTypes[]=auto_tx_power_change&"
+    + "clientName=Scotts-iPhone&"
+    + "perPage=500"
+)
+
+headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "X-Cisco-Meraki-API-Key": OS_API_KEY,
+}
+
+response = requests.request("GET", url, headers=headers, data=None)
+json_resp = json.dumps(response.json(), indent=4)
+data = response.json()
+
+
+client_db = create_excel(data)
