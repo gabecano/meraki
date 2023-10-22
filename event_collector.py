@@ -30,7 +30,7 @@ def create_excel(DATA):
     Take event data and output it to excel
     RETURNS: CLIENT_DB {client_des: []}
     """
-
+    table = []
     sheet = "Default"
     row_index = 1
     header = ["Timestamp", "Client", "Event", "Device Name"]
@@ -45,6 +45,7 @@ def create_excel(DATA):
         event = entry["description"]
         timestamp = entry["occurredAt"]
         new_row = [timestamp, client_des, event, dev_name]
+        table.append(new_row)
         # For debugging
         if row_index == 1:
             print(json.dumps(entry, indent=4))
@@ -53,6 +54,7 @@ def create_excel(DATA):
 
     # Created from Event Log.
     # Search for rogue users?
+    write_mappings(table, "local_ver.csv")
     return client_db
 
 
@@ -61,6 +63,32 @@ def build_user_db(CLIENT_DB):
     """
     CLIENT_BD: dictionary of client from APs
     """
+
+
+def write_mappings(table, filename):
+    """
+    Parameters
+    ----------
+    table : list of lists
+        2 dimensional array where table[row][column] = value
+    filename : string
+        name of the csv file with assignments
+
+    Returns
+    -------
+        nothing
+    """
+    outfile = open(filename, "w")
+    rows = ""
+    for row in table:
+        for cell in row:
+            if "\n" in cell:
+                rows += cell
+            else:
+                rows += cell + ","
+        rows += "\n"
+    outfile.write(rows)
+    outfile.close()
 
 
 # Debug network info collection
