@@ -1,11 +1,7 @@
 from openpyxl import Workbook
 
 # xlsxwriter is a faster, write-only alternative
-
 wb = Workbook()
-
-# Sheet exists by default
-wb["Sheet"].title = "Default"
 
 
 def write_row(LIST, SHEET, FILENAME, ROW_INDX):
@@ -20,7 +16,10 @@ def write_row(LIST, SHEET, FILENAME, ROW_INDX):
     # 1 based index
     col = 1
     if SHEET not in wb.sheetnames:
-        wb.create_sheet(SHEET)
+        if "Sheet" in wb.sheetnames:
+            wb["Sheet"].title = SHEET
+        else:
+            wb.create_sheet(SHEET)
     active_ws = wb[SHEET]
     for i in range(len(LIST)):
         # i = 0 on first run
