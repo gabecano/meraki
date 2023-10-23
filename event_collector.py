@@ -21,9 +21,8 @@ url_filter = (
     BASE_URL
     + "/networks/NET_ID/events?"
     + "productType=wireless&"  # needed for combined networks
-    + "excludedEventTypes[]=association&"
-    + "excludedEventTypes[]=disassociation&"
-    + "excludedEventTypes[]=auto_tx_power_change&"
+    + "includedEventTypes[]=wpa_auth&"
+    + "includedEventTypes[]=splash_auth&"
     + "perPage=500"
 )
 
@@ -148,8 +147,8 @@ url_list = build_net_urls(net_dict, url_filter)
 print("Gathering data from API")
 event_db = query_urls(url_list)
 
-print("Saving Data to Excel")
 for net_id in event_db:
     net_name = net_dict[net_id]["name"]
     print("Processing Network", net_name)
+    print("Saving Data to Excel")
     client_db = create_excel(event_db[net_id], net_name)
