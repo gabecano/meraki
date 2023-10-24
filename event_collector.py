@@ -1,7 +1,6 @@
 from tools import excelhelper
 from tools import api_v1_common as av1c
 import requests
-import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
@@ -17,13 +16,17 @@ net_dict = av1c.build_net_dict(net_info)
 # (Dis)Association is noise
 # WPA Authentication seems relevant
 # https://developer.cisco.com/meraki/api-v1/get-network-events/
-url_filter = (
+old_url_filter = (
     BASE_URL
     + "/networks/NET_ID/events?"
     + "productType=wireless&"  # needed for combined networks
     + "includedEventTypes[]=wpa_auth&"
     + "includedEventTypes[]=splash_auth&"
     + "perPage=500"
+)
+
+url_filter = (
+    BASE_URL + "/networks/NET_ID/" + "splashLoginAttempts" + "?timespan=5184000"
 )
 
 
@@ -62,26 +65,30 @@ def combined_network(NET_ID, NET_DICT):
     print(NET_DICT[NET_ID]["type"])
 
 
-def create_excel(DATA, SHEET):
+def process_net_logins(DATA, SHEET):
     """
     Take event data and output it to excel
     RETURNS: CLIENT_DB {client_des: []}
     """
     table = []
     row_index = 1
-    header = ["Timestamp", "Client", "Event", "SSID Name"]
+    header = ["Timestamp", "Login", "Event", "SSID Name"]
     excelhelper.write_row(header, SHEET, filename, row_index)
     table.append(header)
 
     # Data processing
-    for entry in DATA["events"]:
-        client_des = entry["clientDescription"]
-        if client_des not in client_db.keys():
-            client_db[client_des] = []
-        # ssid_name = entry["ssidName"]
-        event = entry["description"]
-        timestamp = entry["occurredAt"]
-        new_row = [timestamp, client_des, event]
+    for entry in DATA:
+        login = entry["login"]
+        if login not in client_db.keys():
+            client_db[login] = []
+        ssid_name = entry["ssid"]
+        result = entry["authorization"]
+        timestamp = entry["loginAt"]
+        # Process timestamp
+        date = timestamp[:10]
+        if date not in client_db[login]:
+            client_db[login].append(date)
+        new_row = [timestamp, login, result, ssid_name]
         table.append(new_row)
         # For debugging
         # if row_index == 1:
@@ -151,4 +158,18 @@ for net_id in event_db:
     net_name = net_dict[net_id]["name"]
     print("Processing Network", net_name)
     print("Saving Data to Excel")
-    client_db = create_excel(event_db[net_id], net_name)
+    client_db = process_net_logins(event_db[net_id], net_name)
+
+header = ["Client Name", "Login Count", "Login 1", "Login 2", "Login 3"]
+sheet = "Client"
+row_index = 1
+excelhelper.write_row(header, sheet, filename, row_index)
+
+for client in client_db:
+    row_index += 1
+    new_row = [client]
+    login_count = len(client_db[client])
+    new_row.append(login_count)
+    for date in client_db[client]:
+        new_row.append(date)
+    excelhelper.write_row(new_row, sheet, filename, row_index)
