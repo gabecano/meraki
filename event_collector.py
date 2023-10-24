@@ -26,7 +26,10 @@ old_url_filter = (
 )
 
 url_filter = (
-    BASE_URL + "/networks/NET_ID/" + "splashLoginAttempts" + "?timespan=5184000"
+    BASE_URL
+    + "/networks/NET_ID/"
+    + "splashLoginAttempts"
+    + "?timespan=5184000"
 )
 
 
@@ -163,7 +166,8 @@ for net_id in event_db:
     print("Saving Data to Excel")
     client_db = process_net_logins(event_db[net_id], net_name)
 
-header = ["Client Name", "Login Count", "SSID Name", "Login 1", "Login 2", "Login 3"]
+header = ["Client Name", "Login Count",
+          "SSID Name", "Login 1", "Login 2", "Login 3"]
 sheet = "Client"
 row_index = 1
 excelhelper.write_row(header, sheet, filename, row_index)
