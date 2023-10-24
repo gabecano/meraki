@@ -82,10 +82,13 @@ def process_net_logins(DATA, SHEET):
         if login not in client_db.keys():
             client_db[login] = []
         ssid_name = entry["ssid"]
+        if ssid_name not in client_db[login]:
+            client_db[login].append(ssid_name)
         result = entry["authorization"]
         timestamp = entry["loginAt"]
-        # Process timestamp
+        # Process timestamp YYYY-MM-DD
         date = timestamp[:10]
+        # No logic to catch users working overnight
         if date not in client_db[login]:
             client_db[login].append(date)
         new_row = [timestamp, login, result, ssid_name]
@@ -160,7 +163,7 @@ for net_id in event_db:
     print("Saving Data to Excel")
     client_db = process_net_logins(event_db[net_id], net_name)
 
-header = ["Client Name", "Login Count", "Login 1", "Login 2", "Login 3"]
+header = ["Client Name", "Login Count", "SSID Name", "Login 1", "Login 2", "Login 3"]
 sheet = "Client"
 row_index = 1
 excelhelper.write_row(header, sheet, filename, row_index)
