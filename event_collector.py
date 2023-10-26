@@ -13,17 +13,6 @@ org_info = av1c.select_org(my_orgs)
 net_info = av1c.process_org(org_info)
 net_dict = av1c.build_net_dict(net_info)
 
-# (Dis)Association is noise
-# WPA Authentication seems relevant
-# https://developer.cisco.com/meraki/api-v1/get-network-events/
-old_url_filter = (
-    BASE_URL
-    + "/networks/NET_ID/events?"
-    + "productType=wireless&"  # needed for combined networks
-    + "includedEventTypes[]=wpa_auth&"
-    + "includedEventTypes[]=splash_auth&"
-    + "perPage=500"
-)
 
 url_filter = (
     BASE_URL
@@ -52,13 +41,6 @@ def build_net_urls(NET_DICT, URL):
     return url_dict
 
 
-# {client_des: ["Network", "Username"]}
-def build_user_db(CLIENT_DB):
-    """
-    CLIENT_BD: dictionary of client from APs
-    """
-
-
 def combined_network(NET_ID, NET_DICT):
     """
     Accept a network ID
@@ -66,6 +48,33 @@ def combined_network(NET_ID, NET_DICT):
     Relies on NET_DICT
     """
     print(NET_DICT[NET_ID]["type"])
+
+
+def process_net_clients(EVENT_DB):
+    """
+    EVENT_DB: { NET_ID: API_DATA_FROM_LOGS }
+    RETURNS
+    Nothing.  Writes to excel file
+    """
+    # Process clients by networks
+    for net_id in EVENT_DB:
+        # Reset client db for a new network
+        client_db = {}
+        net_name = net_dict[net_id]["name"]
+        print("Processing Network", net_name)
+        client_db = process_net_logins(EVENT_DB[net_id], net_name)
+        header = ["Client Name", "Days Used", "SSID Name"]
+        sheet = net_name
+        row_index = 1
+        excelhelper.write_row(header, sheet, filename, row_index)
+        for client in client_db:
+            row_index += 1
+            # Initialize list with client name
+            new_row = [client]
+            login_count = len(client_db[client]['access_dates'])
+            new_row.append(login_count)
+            new_row.append(client_db[client]['ssid'])
+            excelhelper.write_row(new_row, sheet, filename, row_index)
 
 
 def process_net_logins(DATA, NET_NAME):
@@ -115,27 +124,11 @@ def query_urls(URL_DICT):
 
 # Check if networks in the org are combined
 
-print("Creating URL endpoints")
+print("Creating URL endpoints...")
 url_dict = build_net_urls(net_dict, url_filter)
 
-print("Gathering data from API")
+print("Gathering data from API...")
 event_db = query_urls(url_dict)
 
-# Process clients by networks
-for net_id in event_db:
-    client_db = {}
-    net_name = net_dict[net_id]["name"]
-    print("Processing Network", net_name)
-    client_db = process_net_logins(event_db[net_id], net_name)
-    header = ["Client Name", "Days Used", "SSID Name"]
-    sheet = net_name
-    row_index = 1
-    excelhelper.write_row(header, sheet, filename, row_index)
-    for client in client_db:
-        row_index += 1
-        # Initialize list with client name
-        new_row = [client]
-        login_count = len(client_db[client]['access_dates'])
-        new_row.append(login_count)
-        new_row.append(client_db[client]['ssid'])
-        excelhelper.write_row(new_row, sheet, filename, row_index)
+print("Starting client processing...")
+process_net_clients(event_db)
