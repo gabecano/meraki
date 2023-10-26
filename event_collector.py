@@ -68,115 +68,74 @@ def combined_network(NET_ID, NET_DICT):
     print(NET_DICT[NET_ID]["type"])
 
 
-def process_net_logins(DATA, SHEET):
+def process_net_logins(DATA, NET_NAME):
     """
     Take event data and output it to excel
-    RETURNS: CLIENT_DB {client_des: []}
+    RETURNS: CLIENT_DB {client_des: {'network':....} }
     """
-    table = []
-    row_index = 1
-    header = ["Timestamp", "Login", "Event", "SSID Name"]
-    excelhelper.write_row(header, SHEET, filename, row_index)
-    table.append(header)
-
     # Data processing
     for entry in DATA:
         login = entry["login"]
         if login not in client_db.keys():
-            client_db[login] = []
+            # First time seeing user
+            client_db[login] = {'network': NET_NAME }
+            client_db[login]['access_dates'] = []
         ssid_name = entry["ssid"]
         if ssid_name not in client_db[login]:
-            client_db[login].append(ssid_name)
-        result = entry["authorization"]
+            client_db[login]['ssid'] = ssid_name
         timestamp = entry["loginAt"]
         # Process timestamp YYYY-MM-DD
         date = timestamp[:10]
         # No logic to catch users working overnight
-        if date not in client_db[login]:
-            client_db[login].append(date)
-        new_row = [timestamp, login, result, ssid_name]
-        table.append(new_row)
-        # For debugging
-        # if row_index == 1:
-        # print(json.dumps(entry, indent=4))
-        row_index += 1
-        excelhelper.write_row(new_row, SHEET, filename, row_index)
+        if date not in client_db[login]['access_dates']:
+            client_db[login]['access_dates'].append(date)
 
-    # Created from Event Log.
-    # Search for rogue users?
-    # write_mappings(table, "local_ver.csv")
     return client_db
 
 
 def query_urls(URL_DICT):
     """
     Take a list of URLS and hit the API for data
+    URL_DICT: { NET_ID: URL_STRING }
+    Returns
+    EVENT_DB: { NET_ID: API_DATA_FROM_LOGS }
     """
     event_db = {}
     for net_id in URL_DICT:
         url = URL_DICT[net_id]
-        # print("Processing", url)
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
             "X-Cisco-Meraki-API-Key": OS_API_KEY,
         }
-
         response = requests.request("GET", url, headers=headers, data=None)
-        # for Debugging
-        # json_resp = json.dumps(response.json(), indent=4)
         data = response.json()
         event_db[net_id] = data
     return event_db
 
-
-def write_mappings(table, filename):
-    """
-    Parameters
-    ----------
-    table : list of lists
-        2 dimensional array where table[row][column] = value
-    filename : string
-        name of the csv file with assignments
-
-    Returns nothing
-    """
-    outfile = open(filename, "w")
-    row_string = ""
-    for row in table:
-        for cell in row:
-            row_string += cell + ","
-        row_string += "\n"
-    outfile.write(row_string)
-    outfile.close()
-
-
-# Debug network info collection
 # Check if networks in the org are combined
 
 print("Creating URL endpoints")
-url_list = build_net_urls(net_dict, url_filter)
+url_dict = build_net_urls(net_dict, url_filter)
 
 print("Gathering data from API")
-event_db = query_urls(url_list)
+event_db = query_urls(url_dict)
 
+# Process clients by networks
 for net_id in event_db:
+    client_db = {}
     net_name = net_dict[net_id]["name"]
     print("Processing Network", net_name)
-    print("Saving Data to Excel")
     client_db = process_net_logins(event_db[net_id], net_name)
-
-header = ["Client Name", "Login Count",
-          "SSID Name", "Login 1", "Login 2", "Login 3"]
-sheet = "Client"
-row_index = 1
-excelhelper.write_row(header, sheet, filename, row_index)
-
-for client in client_db:
-    row_index += 1
-    new_row = [client]
-    login_count = len(client_db[client])
-    new_row.append(login_count)
-    for date in client_db[client]:
-        new_row.append(date)
-    excelhelper.write_row(new_row, sheet, filename, row_index)
+    header = ["Client Name", "Days Used", "SSID Name"]
+    sheet = net_name
+    row_index = 1
+    excelhelper.write_row(header, sheet, filename, row_index)
+    for client in client_db:
+        row_index += 1
+        # Initialize list with client name
+        new_row = [client]
+        login_count = len(client_db[client]['access_dates'])
+        new_row.append(login_count)
+        new_row.append(client_db[client]['ssid'])
+        excelhelper.write_row(new_row, sheet, filename, row_index)
