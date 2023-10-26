@@ -25,4 +25,8 @@ def write_row(LIST, SHEET, FILENAME, ROW_INDX):
         # i = 0 on first run
         active_ws.cell(ROW_INDX, col + i).value = LIST[i]
 
-    wb.save(FILENAME + ".xlsx")
+    try:
+        wb.save(FILENAME + ".xlsx")
+    except PermissionError:
+        print("Please close the Excel File and try again.")
+        quit()
