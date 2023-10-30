@@ -15,10 +15,7 @@ net_dict = av1c.build_net_dict(net_info)
 
 
 url_filter = (
-    BASE_URL
-    + "/networks/NET_ID/"
-    + "splashLoginAttempts"
-    + "?timespan=5184000"
+    BASE_URL + "/networks/NET_ID/" + "splashLoginAttempts" + "?timespan=5184000"
 )
 
 
@@ -71,9 +68,9 @@ def process_net_clients(EVENT_DB):
             row_index += 1
             # Initialize list with client name
             new_row = [client]
-            login_count = len(client_db[client]['access_dates'])
+            login_count = len(client_db[client]["access_dates"])
             new_row.append(login_count)
-            new_row.append(client_db[client]['ssid'])
+            new_row.append(client_db[client]["ssid"])
             excelhelper.write_row(new_row, sheet, filename, row_index)
 
 
@@ -87,17 +84,17 @@ def process_net_logins(DATA, NET_NAME):
         login = entry["login"]
         if login not in client_db.keys():
             # First time seeing user
-            client_db[login] = {'network': NET_NAME }
-            client_db[login]['access_dates'] = []
+            client_db[login] = {"network": NET_NAME}
+            client_db[login]["access_dates"] = []
         ssid_name = entry["ssid"]
         if ssid_name not in client_db[login]:
-            client_db[login]['ssid'] = ssid_name
+            client_db[login]["ssid"] = ssid_name
         timestamp = entry["loginAt"]
         # Process timestamp YYYY-MM-DD
         date = timestamp[:10]
         # No logic to catch users working overnight
-        if date not in client_db[login]['access_dates']:
-            client_db[login]['access_dates'].append(date)
+        if date not in client_db[login]["access_dates"]:
+            client_db[login]["access_dates"].append(date)
 
     return client_db
 
@@ -122,8 +119,8 @@ def query_urls(URL_DICT):
         event_db[net_id] = data
     return event_db
 
-# Check if networks in the org are combined
 
+# Check if networks in the org are combined
 print("Creating URL endpoints...")
 url_dict = build_net_urls(net_dict, url_filter)
 
