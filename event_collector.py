@@ -14,8 +14,15 @@ net_info = av1c.process_org(org_info)
 net_dict = av1c.build_net_dict(net_info)
 
 
+# (Dis)Association is noise
+# WPA Authentication seems relevant
+# https://developer.cisco.com/meraki/api-v1/get-network-events/
 url_filter = (
-    BASE_URL + "/networks/NET_ID/" + "splashLoginAttempts" + "?timespan=5184000"
+    BASE_URL
+    + "/networks/NET_ID/events?"
+    + "productType=appliance&"  # needed for combined networks
+    + "includedEventTypes[]=dhcp_lease&"
+    + "perPage=50"
 )
 
 
@@ -47,7 +54,7 @@ def combined_network(NET_ID, NET_DICT):
     print(NET_DICT[NET_ID]["type"])
 
 
-def process_net_clients(EVENT_DB):
+def process_dhcp_events(EVENT_DB):
     """
     EVENT_DB: { NET_ID: API_DATA_FROM_LOGS }
     RETURNS
@@ -55,48 +62,89 @@ def process_net_clients(EVENT_DB):
     """
     # Process clients by networks
     for net_id in EVENT_DB:
-        # Reset client db for a new network
-        client_db = {}
         net_name = net_dict[net_id]["name"]
         print("Processing Network", net_name)
-        client_db = process_net_logins(EVENT_DB[net_id], net_name)
-        header = ["Client Name", "Days Used", "SSID Name"]
+        dev_db = extract_dev_names(EVENT_DB[net_id], net_name)
+
+        # Need a new functino here to map devices to users
+        user_db = map_dev_to_user(dev_db, net_id)
+        print(user_db)
+        header = ["Client Name", "Days Used"]
         sheet = net_name
         row_index = 1
         excelhelper.write_row(header, sheet, filename, row_index)
-        for client in client_db:
+        for client in dev_db:
             row_index += 1
             # Initialize list with client name
             new_row = [client]
-            login_count = len(client_db[client]["access_dates"])
+            login_count = len(dev_db[client]["access_dates"])
             new_row.append(login_count)
-            new_row.append(client_db[client]["ssid"])
             excelhelper.write_row(new_row, sheet, filename, row_index)
 
 
-def process_net_logins(DATA, NET_NAME):
+def extract_dev_names(DATA, NET_NAME):
     """
     Take event data and output it to excel
     RETURNS: CLIENT_DB {client_des: {'network':....} }
     """
     # Data processing
+    # Reset client db for a new network
+    dev_db = {}
     for entry in DATA:
-        login = entry["login"]
-        if login not in client_db.keys():
+        client_des = entry["clientDescription"]
+        if client_des not in dev_db.keys():
             # First time seeing user
-            client_db[login] = {"network": NET_NAME}
-            client_db[login]["access_dates"] = []
-        ssid_name = entry["ssid"]
-        if ssid_name not in client_db[login]:
-            client_db[login]["ssid"] = ssid_name
-        timestamp = entry["loginAt"]
+            dev_db[client_des] = {"network": NET_NAME}
+            dev_db[client_des]["access_dates"] = []
+        timestamp = entry["occurredAt"]
         # Process timestamp YYYY-MM-DD
         date = timestamp[:10]
         # No logic to catch users working overnight
-        if date not in client_db[login]["access_dates"]:
-            client_db[login]["access_dates"].append(date)
+        if date not in dev_db[client_des]["access_dates"]:
+            dev_db[client_des]["access_dates"].append(date)
 
-    return client_db
+    return dev_db
+
+
+def map_dev_to_user(DEV_DB, NET_ID):
+    """
+    Accept a device db dictionary
+    Pull username out of Meraki
+    """
+    # This is is very slow to pull one client at a time.
+    # Pull all of them and create the mapping locally
+    user_db = {}
+    for dev in DEV_DB:
+        # Some clients have no description
+        if dev == None:
+            continue
+        # print("Mapping dev", dev, "in network", NET_ID)
+        url_filter = BASE_URL + "/networks/NET_ID/clients?" + "description=" + dev
+        url = url_filter.replace("NET_ID", NET_ID)
+        client_data = query_single_url(url, NET_ID)
+        if len(client_data) > 0:
+            user = client_data[0]["user"]
+            if user not in user_db.keys():
+                user_db[user] = []
+                user_db[user].append(dev)
+    return user_db
+
+
+def query_single_url(URL, NET_ID):
+    """
+    Take a single URL and hit the API for data
+    URL: string
+    Returns
+    DATA: json data
+    """
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+    }
+    response = requests.request("GET", URL, headers=headers, data=None)
+    data = response.json()
+    return data
 
 
 def query_urls(URL_DICT):
@@ -108,6 +156,8 @@ def query_urls(URL_DICT):
     """
     event_db = {}
     for net_id in URL_DICT:
+        net_name = net_dict[net_id]["name"]
+        print("Collecting logs from network", net_name)
         url = URL_DICT[net_id]
         headers = {
             "Content-Type": "application/json",
@@ -116,7 +166,7 @@ def query_urls(URL_DICT):
         }
         response = requests.request("GET", url, headers=headers, data=None)
         data = response.json()
-        event_db[net_id] = data
+        event_db[net_id] = data["events"]
     return event_db
 
 
@@ -128,4 +178,4 @@ print("Gathering data from API...")
 event_db = query_urls(url_dict)
 
 print("Starting client processing...")
-process_net_clients(event_db)
+process_dhcp_events(event_db)
