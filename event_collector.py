@@ -22,7 +22,7 @@ url_filter = (
     + "/networks/NET_ID/events?"
     + "productType=appliance&"  # needed for combined networks
     + "includedEventTypes[]=dhcp_lease&"
-    + "perPage=50"
+    + "perPage=1000"
 )
 
 
@@ -60,25 +60,48 @@ def process_dhcp_events(EVENT_DB):
     RETURNS
     Nothing.  Writes to excel file
     """
-
     # Process clients by networks
     for net_id in EVENT_DB:
+        access_db = {}
+        dev_db = {}  # Maps client device description to access date
+        user_db = {}  # Maps usernames to client devices
         net_name = net_dict[net_id]["name"]
         dev_db = extract_dev_names(EVENT_DB[net_id], net_name)
         print("Processing", len(dev_db), "Devices in Network", net_name)
-        # Need a new function here to map devices to users
         user_db = map_dev_to_user(net_id)
+
+        # Maybe extract this out to another function?
+        for user in user_db:
+            print("User", user)
+            if user not in access_db.keys():
+                # Create user with no access dates
+                access_db[user] = []
+            # Most users have multiple devices
+            dev_list = user_db[user]
+            for dev in dev_list:
+                print("\tDevice", dev, "Access Dates")
+                access_db[user].append(dev)
+                try:
+                    dates = dev_db[dev]["access_dates"]
+                    if len(dates) == 0:
+                        continue
+                    for date in dates:
+                        print("\t\t", date)
+                        if date not in access_db[user]:
+                            access_db[user].append(date)
+                except KeyError:
+                    continue
+
+        # Create excel headers
         header = ["Client Name", "Days Used"]
         sheet = net_name
         row_index = 1
         excelhelper.write_row(header, sheet, filename, row_index)
-        for dev in dev_db:
+        for user in access_db:
             row_index += 1
-            # find user associated with device
-            user = find_dev_user(user_db, dev)
             # Initialize list with client name
             new_row = [user]
-            login_count = len(dev_db[dev]["access_dates"])
+            login_count = len(access_db[user])
             new_row.append(login_count)
             excelhelper.write_row(new_row, sheet, filename, row_index)
 
@@ -104,12 +127,14 @@ def extract_dev_names(DATA, NET_NAME):
         if date not in dev_db[client_des]["access_dates"]:
             dev_db[client_des]["access_dates"].append(date)
 
+    # Will need to query event logs per device here...
+
     return dev_db
 
 
 def find_dev_user(USER_DB, DEV):
     for key in USER_DB:
-        if DEV in USER_DB[key]["devices"]:
+        if DEV in USER_DB[key]:
             return key
     # After checking all existing users
     return None
@@ -137,10 +162,10 @@ def map_dev_to_user(NET_ID):
         dev_des = dev["description"]
         if user not in user_db.keys():
             # new user creation in hash table
-            user_db[user] = {"devices": [dev_des]}
+            user_db[user] = [dev_des]
         else:
             # Additional device for existing user
-            user_db[user]["devices"].append(dev_des)
+            user_db[user].append(dev_des)
 
     return user_db
 
