@@ -60,24 +60,25 @@ def process_dhcp_events(EVENT_DB):
     RETURNS
     Nothing.  Writes to excel file
     """
+
     # Process clients by networks
     for net_id in EVENT_DB:
         net_name = net_dict[net_id]["name"]
-        print("Processing Network", net_name)
         dev_db = extract_dev_names(EVENT_DB[net_id], net_name)
-
-        # Need a new functino here to map devices to users
-        user_db = map_dev_to_user(dev_db, net_id)
-        print(user_db)
+        print("Processing", len(dev_db), "Devices in Network", net_name)
+        # Need a new function here to map devices to users
+        user_db = map_dev_to_user(net_id)
         header = ["Client Name", "Days Used"]
         sheet = net_name
         row_index = 1
         excelhelper.write_row(header, sheet, filename, row_index)
-        for client in dev_db:
+        for dev in dev_db:
             row_index += 1
+            # find user associated with device
+            user = find_dev_user(user_db, dev)
             # Initialize list with client name
-            new_row = [client]
-            login_count = len(dev_db[client]["access_dates"])
+            new_row = [user]
+            login_count = len(dev_db[dev]["access_dates"])
             new_row.append(login_count)
             excelhelper.write_row(new_row, sheet, filename, row_index)
 
@@ -106,27 +107,41 @@ def extract_dev_names(DATA, NET_NAME):
     return dev_db
 
 
-def map_dev_to_user(DEV_DB, NET_ID):
+def find_dev_user(USER_DB, DEV):
+    for key in USER_DB:
+        if DEV in USER_DB[key]["devices"]:
+            return key
+    # After checking all existing users
+    return None
+
+
+def map_dev_to_user(NET_ID):
     """
     Accept a device db dictionary
     Pull username out of Meraki
     """
     # This is is very slow to pull one client at a time.
-    # Pull all of them and create the mapping locally
+    # user_deb = { 'username' : [device1, device2, ...] }
     user_db = {}
-    for dev in DEV_DB:
-        # Some clients have no description
-        if dev == None:
+
+    # Pull all clients for a network
+    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=500"
+    url = dev_url.replace("NET_ID", NET_ID)
+    client_data = query_single_url(url, NET_ID)
+    # Create hash table to use locally
+    for dev in client_data:
+        # Lost of device have no associated user
+        if dev["user"] is None:
             continue
-        # print("Mapping dev", dev, "in network", NET_ID)
-        url_filter = BASE_URL + "/networks/NET_ID/clients?" + "description=" + dev
-        url = url_filter.replace("NET_ID", NET_ID)
-        client_data = query_single_url(url, NET_ID)
-        if len(client_data) > 0:
-            user = client_data[0]["user"]
-            if user not in user_db.keys():
-                user_db[user] = []
-                user_db[user].append(dev)
+        user = dev["user"]
+        dev_des = dev["description"]
+        if user not in user_db.keys():
+            # new user creation in hash table
+            user_db[user] = {"devices": [dev_des]}
+        else:
+            # Additional device for existing user
+            user_db[user]["devices"].append(dev_des)
+
     return user_db
 
 
