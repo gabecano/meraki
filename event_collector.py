@@ -1,6 +1,7 @@
 from tools import excelhelper
 from tools import api_v1_common as av1c
 import requests
+import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
@@ -27,7 +28,7 @@ def build_net_urls(NET_DICT, URL):
 
 
 # Will need to cross reference this with username from Network Wide info
-def build_dev_urls(DEV_DB, NET_ID):
+def build_dev_urls(DEV_DB, USER_DB, NET_ID):
     """
     USER_DB: {'username': ...}
     Returns
@@ -41,16 +42,18 @@ def build_dev_urls(DEV_DB, NET_ID):
         + "productType=appliance&"  # needed for combined networks
         + "includedEventTypes[]=dhcp_lease&"
         + "clientName=CLIENT_NAME&"  # Do this by mac instead?
-        + "perPage=1000"
+        + "perPage=900"
     )
     for dev in DEV_DB:
-        try:
-            # print("Creating URLs for", net_dict[net_id]["name"])
-            net_id_url = url_filter.replace("NET_ID", NET_ID)
-            dev_url_dict[dev] = net_id_url.replace("CLIENT_NAME", dev)
-        except TypeError:
-            continue
-
+        # Returns None if no user associated with that device
+        user = find_dev_user(user_db, dev)
+        if user:
+            try:
+                # print("Creating URLs for", net_dict[net_id]["name"])
+                net_id_url = url_filter.replace("NET_ID", NET_ID)
+                dev_url_dict[dev] = net_id_url.replace("CLIENT_NAME", dev)
+            except TypeError:
+                continue
     return dev_url_dict
 
 
@@ -69,22 +72,46 @@ def process_dhcp_events(EVENT_DB, DEV_EVENT_DB, USER_DB, NET_ID):
     RETURNS
     Nothing.  Writes to excel file
     """
+    num_to_month = {
+        "01": "Jan",
+        "02": "Feb",
+        "03": "Mar",
+        "04": "Apr",
+        "05": "May",
+        "06": "Jun",
+        "07": "Jul",
+        "08": "Aug",
+        "09": "Sep",
+        "10": "Oct",
+        "11": "Nov",
+        "12": "Dec",
+    }
     net_name = net_dict[NET_ID]["name"]
     # We now have more data
     dev_access_db = gen_dev_access_db(DEV_EVENT_DB, NET_ID)
     for dev in DEV_EVENT_DB:
         access_db = create_access_db(USER_DB, DEV_EVENT_DB, dev_access_db, net_name)
         # Create excel headers
-        header = ["Client Name", "Days Used"]
+        header = ["Client Name"]
+        for mon in num_to_month:
+            header.append(num_to_month[mon])
         sheet = net_name
         row_index = 1
         excelhelper.write_row(header, sheet, filename, row_index)
         for user in access_db:
+            login_tally = []
             row_index += 1
             # Initialize list with client name
             new_row = [user]
-            login_count = len(access_db[user])
-            new_row.append(login_count)
+            for mon in num_to_month:
+                mnth_count = 0
+                for entry in access_db[user]:
+                    mnth = entry[5:7]
+                    if mnth == mon:
+                        mnth_count += 1
+                login_tally.append(str(mnth_count))
+            for entry in login_tally:
+                new_row.append(entry)
             excelhelper.write_row(new_row, sheet, filename, row_index)
 
 
@@ -100,21 +127,21 @@ def create_access_db(USER_DB, DEV_EVENT_DB, DEV_ACCESS_DB, NET_NAME):
     with open("access_log.txt", "w+") as al:
         al.write(NET_NAME + " Device Count " + str(len(DEV_ACCESS_DB)) + "\n")
         for user in USER_DB:
-            al.write("User " + user + "\n")
+            al.write("\tUser " + user + "\n")
             if user not in access_db.keys():
                 # Create user with no access dates
                 access_db[user] = []
             # Most users have multiple devices
-            for dev in DEV_ACCESS_DB.keys():
-                al.write("\tDevice Description " + str(dev) + "\n")
-                al.write("\t\tAccess Dates\n")
+            for dev in USER_DB[user]:
+                al.write("\t\tDevice Description " + str(dev) + "\n")
+                al.write("\t\t\tAccess Dates\n")
                 try:
                     dates = DEV_ACCESS_DB[dev]["access_dates"]
                     if len(dates) == 0:
-                        al.write("\t\tNONE\n")
+                        al.write("\t\t\tNONE\n")
                         continue
                     for date in dates:
-                        al.write("\t\t" + date + "\n")
+                        al.write("\t\t\t" + date + "\n")
                         if date not in access_db[user]:
                             access_db[user].append(date)
                 except KeyError:
@@ -190,7 +217,7 @@ def map_dev_to_user(NET_ID):
     user_db = {}
 
     # Pull all clients for a network
-    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=500"
+    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=1000"
     url = dev_url.replace("NET_ID", NET_ID)
     client_data = query_single_url(url, NET_ID)
     # Create hash table to use locally
@@ -301,10 +328,12 @@ event_db = query_net_urls(url_dict)
 for net_id in net_dict:
     net_name = net_dict[net_id]["name"]
     dev_db = gen_dev_db(event_db[net_id], net_id)
-    print("Processing", len(dev_db), "Devices in Network", net_name)
+    print("Found", len(dev_db), "Devices in Network", net_name)
     user_db = map_dev_to_user(net_id)
-    dev_url_dict = build_dev_urls(dev_db, net_id)
+    dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
+    print("Only", len(dev_url_dict), "devices have a user associated")
     dev_event_db = query_dev_urls(dev_url_dict)
+    with open("dev_event_db.txt", "w+") as dedb:
+        json_out = json.dumps(dev_event_db, indent=4)
+        dedb.write(json_out)
     process_dhcp_events(event_db, dev_event_db, user_db, net_id)
-
-print("Starting client processing...")
