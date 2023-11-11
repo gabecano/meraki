@@ -29,6 +29,21 @@ def build_net_dict(NET_LIST):
     return net_dict
 
 
+def build_net_urls(NET_DICT, URL):
+    """
+    NET_DICT: {'net_id': ...}
+    URL: base URL string to modify
+    Returns
+    URL_DICT: dict of URL string for API with NET_ID place holder
+        { 'net_id' : 'net_url' }
+    """
+    url_dict = {}
+    print("Creating URL endpoints...")
+    for net_id in NET_DICT:
+        url_dict[net_id] = URL.replace("NET_ID", net_id)
+    return url_dict
+
+
 def get_api_key():
     try:
         keyfile = open(".meraki.env", "r")
