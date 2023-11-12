@@ -171,7 +171,7 @@ def select_org(ORG_DATA):
     selected_org = None
     org_dict = {}
     # ORG DATA is a list when successful, dict otherwise
-    if type(ORG_DATA) == dict:
+    if isinstance(ORG_DATA, dict):
         print(ORG_DATA)
         quit()
 
