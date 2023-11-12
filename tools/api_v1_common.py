@@ -52,6 +52,8 @@ def get_api_key():
     except FileNotFoundError:
         # Use this syntax to set the enviroment variables in Windows PowerShell
         # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
+        print("Couldn't find local .env file.")
+        print("Searching environment variables")
         os_api_key = os.getenv("TEMP_API_KEY")
     finally:
         return os_api_key

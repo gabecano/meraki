@@ -74,18 +74,23 @@ def gen_dev_access_db(DEV_EVENT_DB, NET_ID):
     return dev_access_db
 
 
-def gen_dev_db(EVENT_DB, NET_ID):
+def gen_dev_db(NET_ID):
     """
     Creates a dict of devices from event log
     Do better here :(
     RETURNS: DEV_DB {client_des: {'network':....} }
     """
     dev_db = {}
-    for entry in EVENT_DB:
-        client_des = entry["clientDescription"]
-        if client_des not in dev_db.keys():
-            # First time device
-            dev_db[client_des] = {"network": NET_ID}
+    # Pull all client devices for a network
+    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=1000"
+    url = dev_url.replace("NET_ID", NET_ID)
+    device_data = av1c.get_api(url)
+    for dev in device_data:
+        dev_des = dev["description"]
+        print("Device name is", dev_des)
+        if dev_des not in dev_db.keys():
+            print("Device", dev_des, "added")
+            dev_db[dev_des] = dev
     return dev_db
 
 
@@ -98,7 +103,7 @@ def gen_user_access_db(USER_DB, DEV_ACCESS_DB, NET_NAME):
     Nothing.  Writes to excel file
     """
     user_access_db = {}
-    with open("access_log.txt", "w+") as al:
+    with open("access_log.txt", "a") as al:
         al.write(NET_NAME + " Device Count " + str(len(DEV_ACCESS_DB)) + "\n")
         for user in USER_DB:
             al.write("\tUser " + user + "\n")
@@ -145,8 +150,7 @@ def map_dev_to_user(NET_ID):
     USER_DB = { 'username' : [device1, device2, ...] }
     """
     user_db = {}
-
-    # Pull all clients for a network
+    # Pull all client devices for a network
     dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=1000"
     url = dev_url.replace("NET_ID", NET_ID)
     device_data = av1c.get_api(url)
@@ -234,12 +238,9 @@ dhcp_url_filter = (
     + "perPage=1000"
 )
 
-url_dict = av1c.build_net_urls(net_dict, dhcp_url_filter)
-event_db = query_url_dict(url_dict)
-
 for net_id in net_dict:
     net_name = net_dict[net_id]["name"]
-    dev_db = gen_dev_db(event_db[net_id], net_id)
+    dev_db = gen_dev_db(net_id)
     print("Found", len(dev_db), "Devices in Network", net_name)
     user_db = map_dev_to_user(net_id)
     dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
