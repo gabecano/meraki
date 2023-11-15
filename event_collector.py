@@ -1,6 +1,5 @@
 from tools import excelhelper
 from tools import api_v1_common as av1c
-import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
