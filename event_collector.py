@@ -37,12 +37,13 @@ def build_dev_urls(DEV_DB, USER_DB, NET_ID):
         + "perPage=900"
     )
     for dev in DEV_DB:
-        user = find_dev_user(user_db, dev)
+        dev_des = DEV_DB[dev]
+        user = find_dev_user(user_db, dev_des)
         # None(False) if no user associated with a device
         if user:
             try:
                 net_id_url = url_filter.replace("NET_ID", NET_ID)
-                dev_url_dict[dev] = net_id_url.replace("CLIENT_NAME", dev)
+                dev_url_dict[dev_des] = net_id_url.replace("CLIENT_NAME", dev_des)
             except TypeError:
                 continue
     return dev_url_dict
@@ -82,13 +83,16 @@ def gen_dev_db(NET_ID):
     """
     dev_db = {}
     # Pull all client devices for a network
-    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=1000"
+    dev_url = (
+        BASE_URL + "/networks/NET_ID/clients?" + "perPage=1000&" + "timespan=2678400"
+    )
     url = dev_url.replace("NET_ID", NET_ID)
     device_data = av1c.get_api(url)
     for dev in device_data:
         dev_des = dev["description"]
-        if dev_des not in dev_db.keys():
-            dev_db[dev_des] = dev
+        dev_id = dev["id"]
+        if dev_id not in dev_db.keys():
+            dev_db[dev_id] = dev_des
     return dev_db
 
 
@@ -101,7 +105,7 @@ def gen_user_access_db(USER_DB, DEV_ACCESS_DB, NET_NAME):
     Nothing.  Writes to excel file
     """
     user_access_db = {}
-    with open("access_log.txt", "a") as al:
+    with open("access_log.txt", "w") as al:
         al.write(NET_NAME + " Device Count " + str(len(DEV_ACCESS_DB)) + "\n")
         for user in USER_DB:
             al.write("\tUser " + user + "\n")
@@ -149,7 +153,9 @@ def map_dev_to_user(NET_ID):
     """
     user_db = {}
     # Pull all client devices for a network
-    dev_url = BASE_URL + "/networks/NET_ID/clients?perPage=1000"
+    dev_url = (
+        BASE_URL + "/networks/NET_ID/clients?" + "perPage=1000&" + "timespan=2678400"
+    )
     url = dev_url.replace("NET_ID", NET_ID)
     device_data = av1c.get_api(url)
     for dev in device_data:
