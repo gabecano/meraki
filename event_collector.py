@@ -43,7 +43,8 @@ def build_dev_urls(DEV_DB, USER_DB, NET_ID):
         if user:
             try:
                 net_id_url = url_filter.replace("NET_ID", NET_ID)
-                dev_url_dict[dev_des] = net_id_url.replace("CLIENT_NAME", dev_des)
+                dev_url_dict[dev_des] = net_id_url.replace(
+                    "CLIENT_NAME", dev_des)
             except TypeError:
                 continue
     return dev_url_dict
@@ -84,7 +85,11 @@ def gen_dev_db(NET_ID):
     dev_db = {}
     # Pull all client devices for a network
     dev_url = (
-        BASE_URL + "/networks/NET_ID/clients?" + "perPage=1000&" + "timespan=2678400"
+        BASE_URL
+        + "/networks/NET_ID/clients?"
+        + "perPage=1000&"
+        + "ip=10.&"
+        + "timespan=2678400"
     )
     url = dev_url.replace("NET_ID", NET_ID)
     device_data = av1c.get_api(url)
@@ -154,7 +159,11 @@ def map_dev_to_user(NET_ID):
     user_db = {}
     # Pull all client devices for a network
     dev_url = (
-        BASE_URL + "/networks/NET_ID/clients?" + "perPage=1000&" + "timespan=2678400"
+        BASE_URL
+        + "/networks/NET_ID/clients?"
+        + "perPage=1000&"
+        + "ip=10.&"
+        + "timespan=2678400"
     )
     url = dev_url.replace("NET_ID", NET_ID)
     device_data = av1c.get_api(url)
@@ -249,8 +258,5 @@ for net_id in net_dict:
     dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
     print("Only", len(dev_url_dict), "devices have a user associated")
     dev_event_db = query_url_dict(dev_url_dict)
-    with open("dev_event_db.txt", "w+") as dedb:
-        json_out = json.dumps(dev_event_db, indent=4)
-        dedb.write(json_out)
     dev_access_db = gen_dev_access_db(dev_event_db, net_id)
     process_dhcp_events(dev_access_db, user_db, net_id)
