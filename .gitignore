@@ -3,4 +3,5 @@
 *.env
 *.json
 *.txt
+*.xlsx
 put_test.py
