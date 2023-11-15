@@ -4,7 +4,7 @@ import json
 
 OS_API_KEY = av1c.get_api_key()
 BASE_URL = av1c.BASE_URL
-filename = "SAMPLE_EVENTS"
+filename = "Workspace_Access_Counts"
 num_to_month = {
     "01": "Jan",
     "02": "Feb",
@@ -87,9 +87,7 @@ def gen_dev_db(NET_ID):
     device_data = av1c.get_api(url)
     for dev in device_data:
         dev_des = dev["description"]
-        print("Device name is", dev_des)
         if dev_des not in dev_db.keys():
-            print("Device", dev_des, "added")
             dev_db[dev_des] = dev
     return dev_db
 
@@ -178,8 +176,7 @@ def process_dhcp_events(DEV_ACCESS_DB, USER_DB, NET_ID):
     net_name = net_dict[NET_ID]["name"]
     # This might not need to be done here...??
     for dev in DEV_ACCESS_DB:
-        user_access_db = gen_user_access_db(
-            USER_DB, DEV_ACCESS_DB, net_name)
+        user_access_db = gen_user_access_db(USER_DB, DEV_ACCESS_DB, net_name)
         header = ["Client Name"]
         # Each month gets a column in header
         for mon in num_to_month:
