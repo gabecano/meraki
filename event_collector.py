@@ -228,7 +228,7 @@ def query_url_dict(URL_DICT):
     for key in URL_DICT:
         if len(key) < 4:
             continue
-        print("Processing:", key)
+        print("Collecting logs for device:", key)
         url = URL_DICT[key]
         data = av1c.get_api(url)
         event_db[key] = data["events"]
@@ -258,5 +258,7 @@ for net_id in net_dict:
     dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
     print("Only", len(dev_url_dict), "devices have a user associated")
     dev_event_db = query_url_dict(dev_url_dict)
+    print("Processing logs for all devices in:", net_name)
     dev_access_db = gen_dev_access_db(dev_event_db, net_id)
+    print("Writing data to files for:", net_name)
     process_dhcp_events(dev_access_db, user_db, net_id)
