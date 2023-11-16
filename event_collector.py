@@ -189,31 +189,30 @@ def process_dhcp_events(DEV_ACCESS_DB, USER_DB, NET_ID):
     """
     net_name = net_dict[NET_ID]["name"]
     # This might not need to be done here...??
-    for dev in DEV_ACCESS_DB:
-        user_access_db = gen_user_access_db(USER_DB, DEV_ACCESS_DB, net_name)
-        header = ["Client Name"]
-        # Each month gets a column in header
+    user_access_db = gen_user_access_db(USER_DB, DEV_ACCESS_DB, net_name)
+    header = ["Client Name"]
+    # Each month gets a column in header
+    for mon in num_to_month:
+        header.append(num_to_month[mon])
+    sheet = net_name
+    row_index = 1
+    excelhelper.write_row(header, sheet, filename, row_index)
+    for user in user_access_db:
+        login_tally = []
+        row_index += 1
+        # Initialize row with client name
+        new_row = [user]
         for mon in num_to_month:
-            header.append(num_to_month[mon])
-        sheet = net_name
-        row_index = 1
-        excelhelper.write_row(header, sheet, filename, row_index)
-        for user in user_access_db:
-            login_tally = []
-            row_index += 1
-            # Initialize row with client name
-            new_row = [user]
-            for mon in num_to_month:
-                mnth_count = 0
-                for entry in user_access_db[user]:
-                    # access date format is YYYY-MM-DD
-                    mnth = entry[5:7]
-                    if mnth == mon:
-                        mnth_count += 1
-                login_tally.append(str(mnth_count))
-            for entry in login_tally:
-                new_row.append(entry)
-            excelhelper.write_row(new_row, sheet, filename, row_index)
+            mnth_count = 0
+            for entry in user_access_db[user]:
+                # access date format is YYYY-MM-DD
+                mnth = entry[5:7]
+                if mnth == mon:
+                    mnth_count += 1
+            login_tally.append(str(mnth_count))
+        for entry in login_tally:
+            new_row.append(entry)
+        excelhelper.write_row(new_row, sheet, filename, row_index)
 
 
 def query_url_dict(URL_DICT):
