@@ -29,6 +29,21 @@ def build_net_dict(NET_LIST):
     return net_dict
 
 
+def build_net_urls(NET_DICT, URL):
+    """
+    NET_DICT: {'net_id': ...}
+    URL: base URL string to modify
+    Returns
+    URL_DICT: dict of URL string for API with NET_ID place holder
+        { 'net_id' : 'net_url' }
+    """
+    url_dict = {}
+    print("Creating URL endpoints...")
+    for net_id in NET_DICT:
+        url_dict[net_id] = URL.replace("NET_ID", net_id)
+    return url_dict
+
+
 def get_api_key():
     try:
         keyfile = open(".meraki.env", "r")
@@ -37,6 +52,8 @@ def get_api_key():
     except FileNotFoundError:
         # Use this syntax to set the enviroment variables in Windows PowerShell
         # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
+        print("Couldn't find local .env file.")
+        print("Searching environment variables")
         os_api_key = os.getenv("TEMP_API_KEY")
     finally:
         return os_api_key
@@ -83,9 +100,10 @@ def get_filepath(FOLDER, FILENAME):
 
 def process_org(ORG_INFO):
     """
-    ORG_INFO: Data structure from API
+    ORG_INFO: Tuple of (org_name, org_id)
     Parse and extract list of networks.
-    Store list of networks in a config file
+    Store
+    RETURNS: list of networks in a config file
     """
     org_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_url)
@@ -147,14 +165,23 @@ def read_mappings():
 def select_org(ORG_DATA):
     """
     ORG_DATA: List of dictionaries from API call
-    Returns: User selected org as tuple(org name, org id)
+    Returns:
+    ORG_INFO: User selected org as tuple(org name, org id)
     """
     selected_org = None
     org_dict = {}
     # ORG DATA is a list when successful, dict otherwise
-    if type(ORG_DATA) == dict:
+    if isinstance(ORG_DATA, dict):
         print(ORG_DATA)
         quit()
+
+    # Most Users only have one Organization
+    if len(ORG_DATA) == 1:
+        org_name = ORG_DATA[0]["name"]
+        org_id = ORG_DATA[0]["id"]
+        print("Choosing only available org:", org_name)
+        return (org_name, org_id)
+
     print("Available organizations:")
     for org in ORG_DATA:
         print(org["name"])
