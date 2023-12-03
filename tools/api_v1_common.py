@@ -21,7 +21,7 @@ def build_net_dict(NET_LIST):
     for net in NET_LIST:
         net_id = net["id"]
         net_type = []
-        # Only SPColo MDC - VPN has multiple types.
+        # Some networks are combined
         for i in range(len(net["productTypes"])):
             net_type.append(net["productTypes"][i])
         net_dict[net_id] = {"name": net["name"]}
@@ -33,8 +33,8 @@ def build_net_urls(NET_DICT, URL):
     """
     NET_DICT: {'net_id': ...}
     URL: base URL string to modify
-    Returns
-    URL_DICT: dict of URL string for API with NET_ID place holder
+    RETURNS
+        URL_DICT: dict of URL string for API with NET_ID place holder
         { 'net_id' : 'net_url' }
     """
     url_dict = {}
@@ -64,7 +64,7 @@ def get_api(URL, PAYLOAD=None):
     Parameters
         URL string corresponding to API resource
         Payload: optional for GET, but required for PUT
-    Returns
+    RETURNS
         json response from API in a dictionary
     """
     headers = {
@@ -83,7 +83,7 @@ def get_filepath(FOLDER, FILENAME):
     Parameters:
         FOLDER: string of network type(appliance, switch, etc)
         FILENAME: string of name, may include spaces etc
-    Returns:
+    RETURNS:
         file_path: OS specific full file path with extension
     """
     folder_path = os.path.join(OS_CWD, FOLDER, FILENAME)
@@ -112,10 +112,9 @@ def process_org(ORG_INFO):
 
 def post_api(URL, PAYLOAD=None):
     """
-    Parameters
-        URL string corresponding to API resource
-        Payload: optional for GET, but required for PUT and POST
-    Returns
+    URL: string corresponding to API resource
+    PAYLOAD: optional for GET, but required for PUT and POST
+    RETURNS
         json response from API in a dictionary
     """
     headers = {
@@ -131,9 +130,9 @@ def post_api(URL, PAYLOAD=None):
 def put_api(URL, PAYLOAD=None):
     """
     Parameters
-        URL string corresponding to API resource
-        Payload: optional for GET, but required for PUT and POST
-    Returns
+    URL: string corresponding to API resource
+    PAYLOAD: optional for GET, but required for PUT and POST
+    RETURNS:
         json response from API in a dictionary
     """
     headers = {
@@ -149,7 +148,7 @@ def put_api(URL, PAYLOAD=None):
 def read_mappings():
     """
     Uses a CSV file to determine what parts of the "config" to collect
-    Returns
+    RETURNS:
         table : list(rows) of lists(columns)
         each row is a URL endpoint, column is the URL parts
     """
@@ -165,7 +164,7 @@ def read_mappings():
 def select_org(ORG_DATA):
     """
     ORG_DATA: List of dictionaries from API call
-    Returns:
+    RETURNS:
     ORG_INFO: User selected org as tuple(org name, org id)
     """
     selected_org = None
