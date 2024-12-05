@@ -1,13 +1,16 @@
 # new meraki backup script that leverages version 1 of the API
-from tools import api_v1_common as av1c
+from tools import api_v2_common as ac
 import json
 import os
 import time
 
-OS_API_KEY = av1c.OS_API_KEY
+VERSION = 2.9
+OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
-BASE_URL = av1c.BASE_URL
+BASE_URL = ac.BASE_URL
 cfg_list = []
+org_urls = []
+org_dict = {}
 appliance_urls = []
 switch_urls = []
 wireless_urls = []
@@ -18,11 +21,9 @@ ssid_urls = []
 
 
 def build_urls(TABLE):
-    """
-    Receive a list of lists then construct all the URLs that will be accessed.
+    """ Receive a list of lists then construct URLs that will be accessed.
     Will need to be updated as the API evolves.
-    Opportunity for async, multithreading here
-    """
+    Opportunity for async, multithreading here """
     url_list = []
     for urn_parts in TABLE:
         url_candidate = BASE_URL
@@ -36,6 +37,25 @@ def build_urls(TABLE):
     return url_list
 
 
+def check_switch_stacks(NET_ID):
+    """ Grab information on switch stacks
+        Gather info on any Layer 3 interfaces """
+    net_url = "/networks/" + NET_ID + "/switch/stacks"
+    stack_list = net_dict[NET_ID][net_url]
+    for ele in stack_list:
+        stack_id = ele['id']
+        new_url = BASE_URL + net_url + "/" + stack_id + "/routing/interfaces"
+        process_net_url(NET_ID, new_url)
+        json_data = ac.get_api(new_url)
+        for entry in json_data:
+            int_id = entry["interfaceId"]
+            name = entry["name"]
+            vlanid = entry["vlanId"]
+            print("\t VLAN", vlanid, "-", name)
+            int_url = new_url + "/" + int_id + "/dhcp"
+            process_net_url(NET_ID, int_url)
+
+
 def process_appliance(NET_ID, NET_NAME):
     """
     Gather configuration on appliances in a network
@@ -43,10 +63,10 @@ def process_appliance(NET_ID, NET_NAME):
     parse_net_urls(appliance_urls, NET_ID)
     parse_serial_urls(app_serial_url, NET_ID)
     vc_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans/settings"
-    vlan_status = av1c.get_api(vc_url)
+    vlan_status = ac.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
         process_vlans(NET_ID)
-    file_path = av1c.get_filepath("appliances", NET_NAME)
+    file_path = ac.get_filepath("appliances", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -59,7 +79,7 @@ def process_switch(NET_ID, NET_NAME):
     """
     parse_net_urls(switch_urls, NET_ID)
     parse_serial_urls(sw_serial_url, NET_ID)
-    file_path = av1c.get_filepath("switches", NET_NAME)
+    file_path = ac.get_filepath("switches", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -94,7 +114,7 @@ def process_vlans(NET_ID):
     Returns nothing
     """
     net_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans"
-    vlan_list = av1c.get_api(net_url)
+    vlan_list = ac.get_api(net_url)
     for ele in vlan_list:
         num = str(ele["id"])
         print("\t", ele["name"], "- VLAN", num)
@@ -112,7 +132,7 @@ def process_wireless(NET_ID, NET_NAME):
     parse_serial_urls(ap_serial_url, NET_ID)
     # We should know which SSIDs are active now
     process_ssids(NET_ID)
-    file_path = av1c.get_filepath("wireless", NET_NAME)
+    file_path = ac.get_filepath("wireless", NET_NAME)
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -120,20 +140,22 @@ def process_wireless(NET_ID, NET_NAME):
 
 
 def parse_net_urls(URL_LIST, NET_ID):
-    """
-    Accepts a URL list and populates in Meraki network ID
+    """ Accepts a URL list and populates in Meraki network ID
     Calls API against that network ID for all URLs
-    Update data net_dict data structure
-    """
+    Update data net_dict data structure """
     # This function is highly utilized and should be optimized
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
         new_url = url.replace("networkId", NET_ID)
-        json_data = av1c.get_api(new_url)
-        # Human friendly URL that specifies config section
-        url_suffix = new_url.removeprefix(BASE_URL)
-        # Key is the URL endpoint, value is the data
-        net_dict[NET_ID][url_suffix] = json_data
+        process_net_url(NET_ID, new_url)
+
+
+def parse_org_urls(URL_LIST, ORG_ID):
+    """ Accepts a URL list and populates in Meraki org ID """
+    for url in URL_LIST:
+        # Replace generic RUL with actual enpoint URL
+        new_url = url.replace("orgId", ORG_ID)
+        process_org_url(ORG_ID, new_url)
 
 
 def parse_serial_urls(URL_LIST, NET_ID):
@@ -143,7 +165,7 @@ def parse_serial_urls(URL_LIST, NET_ID):
     Update data net_dict data structure
     """
     serial_nums = []
-    serial_data = av1c.get_api(dev_url)
+    serial_data = ac.get_api(dev_url)
     url_suffix = dev_url.removeprefix(BASE_URL)
     net_dict[NET_ID][url_suffix] = serial_data
     for ele in serial_data:
@@ -154,40 +176,47 @@ def parse_serial_urls(URL_LIST, NET_ID):
         for ser in serial_nums:
             # Replace generic URL with actual endpoint URL
             new_url = url.replace("serial", ser)
-            json_data = av1c.get_api(new_url)
+            json_data = ac.get_api(new_url)
             # Human friendly URL that specifies config section
             url_suffix = new_url.removeprefix(BASE_URL)
             # Key is the URL endpoint, value is the data
             net_dict[NET_ID][url_suffix] = json_data
 
 
+def process_net_url(NET_ID, URL):
+    """ Accepts a single NET_ID and URL
+    Calls API endpoing for that URL
+    Update data net_dict data structure """
+    json_data = ac.get_api(URL)
+    url_suffix = URL.removeprefix(BASE_URL)
+    net_dict[NET_ID][url_suffix] = json_data
+
+
+def process_org_url(ORG_ID, URL):
+    """ Accepts a single org ID and URL
+    Calls API endpoing for that URL
+    Update data net_dict data structure """
+    json_data = ac.get_api(URL)
+    url_suffix = URL.removeprefix(BASE_URL)
+    org_dict[url_suffix] = json_data
+
+
 # Start main
 start_time = time.time()
+print("Script Version", VERSION)
 
 # Collect network information from orgs
-my_orgs = av1c.get_api(av1c.ORG_URL)
-org_info = av1c.select_org(my_orgs)
-net_info = av1c.process_org(org_info)
-
-# Collect SD-WAN firewall rules
-sdwan_url = BASE_URL + "/organizations/" + \
-    org_info[1] + "/appliance/vpn/vpnFirewallRules"
-sdwan_fw = av1c.get_api(sdwan_url)
-
-file_path = av1c.get_filepath("networks", org_info[0])
-with open(file_path, "w", encoding="utf-8") as jf:
-    json.dump(net_info, jf, ensure_ascii=False, indent=4)
-    json.dump(sdwan_fw["rules"], jf, ensure_ascii=False, indent=4)
-cfg_list.append(file_path)
-
-net_dict = av1c.build_net_dict(net_info)
-print("Networks to process:", len(net_dict))
+my_orgs = ac.get_api(ac.ORG_URL)
+org_info = ac.select_org(my_orgs)
 
 # Load user selected configuration sections and convert to API URL
-table = av1c.read_mappings()
+table = ac.read_mappings()
 url_list = build_urls(table)
 
 for url in url_list:
+    if "organizations" in url:
+        org_urls.append(url)
+        continue
     if "appliance" in url:
         if "devices" in url:
             app_serial_url.append(url)
@@ -205,6 +234,21 @@ for url in url_list:
             ap_serial_url.append(url)
         else:  # Generic MR query
             wireless_urls.append(url)
+
+# Collect network information from prod org
+net_info = ac.get_org_nets(org_info)
+parse_org_urls(org_urls, org_info[1])
+
+# Print Org level infor into networks file/folder
+file_path = ac.get_filepath("networks", org_info[0])
+with open(file_path, "w", encoding="utf-8") as jf:
+    json.dump(net_info, jf, ensure_ascii=False, indent=4)
+    json.dump(org_dict, jf, ensure_ascii=False, indent=4)
+cfg_list.append(file_path)
+
+net_dict = ac.build_net_dict(net_info)
+print("Networks to process:", len(net_dict))
+
 
 # Run API calls type for network type
 for net in net_dict:
@@ -234,7 +278,11 @@ chkpnt_path = os.path.join(folder_path, checkpoint)
 
 with open(chkpnt_path, "w") as ifp:
     for cfg_file in cfg_list:
-        ifp.write(cfg_file + "\n")
+        cfg_size = os.path.getsize(cfg_file)
+        # Assume cfg is 1000 < x < 100,000 bytes
+        hr_cfg_size = (cfg_size/1000)
+        out_line = cfg_file + " " + str(hr_cfg_size) + " kB\n"
+        ifp.write(out_line)
 
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")

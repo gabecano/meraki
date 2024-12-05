@@ -1,3 +1,7 @@
+organizations,orgId,appliance,vpn,thirdPartyVPNPeers
+organizations,orgId,appliance,vpn,vpnFirewallRules
+organizations,orgId,policyObjects
+organizations,orgId,policyObjects,groups
 networks,networkId,appliance,contentFiltering
 networks,networkId,appliance,firewall,l3FirewallRulessettings
 networks,networkId,appliance,firewall,l7FirewallRules
