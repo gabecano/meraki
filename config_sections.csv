@@ -1,3 +1,7 @@
+organizations,orgId,appliance,vpn,thirdPartyVPNPeers
+organizations,orgId,appliance,vpn,vpnFirewallRules
+organizations,orgId,policyObjects
+organizations,orgId,policyObjects,groups
 networks,networkId,appliance,contentFiltering
 networks,networkId,appliance,firewall,l3FirewallRulessettings
 networks,networkId,appliance,firewall,l7FirewallRules
@@ -14,10 +18,10 @@ networks,networkId,appliance,trafficShaping,uplinkSelection
 devices,serial,appliance,uplinks,settings
 networks,networkId,appliance,vlans
 networks,networkId,appliance,vpn,siteToSiteVpn
-networks,networkId,appliance,vpn,thirdPartyVPNPeers
 networks,networkId,appliance,warmSpare
 networks,networkId,appliance,ports
 networks,networkId,switch,linkAggregations
+networks,networkId,switch,stacks
 devices,serial,switch,ports
 networks,networkId,switch,qosRules
 networks,networkId,switch,settings
