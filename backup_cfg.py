@@ -4,7 +4,7 @@ import json
 import os
 import time
 
-VERSION = 2.9
+VERSION = 3.0
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
