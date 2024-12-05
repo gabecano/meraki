@@ -1,8 +1,8 @@
 from tools import excelhelper
-from tools import api_v1_common as av1c
+from tools import api_v2_common as ac
 
-OS_API_KEY = av1c.get_api_key()
-BASE_URL = av1c.BASE_URL
+OS_API_KEY = ac.get_api_key()
+BASE_URL = ac.BASE_URL
 filename = "Workspace_Access_Counts"
 num_to_month = {
     "01": "Jan",
@@ -91,7 +91,7 @@ def gen_dev_db(NET_ID):
         + "timespan=2678400"
     )
     url = dev_url.replace("NET_ID", NET_ID)
-    device_data = av1c.get_api(url)
+    device_data = ac.get_api(url)
     for dev in device_data:
         dev_des = dev["description"]
         dev_id = dev["id"]
@@ -165,7 +165,7 @@ def map_dev_to_user(NET_ID):
         + "timespan=2678400"
     )
     url = dev_url.replace("NET_ID", NET_ID)
-    device_data = av1c.get_api(url)
+    device_data = ac.get_api(url)
     for dev in device_data:
         user = dev["user"]
         # Use MAC here??
@@ -228,16 +228,16 @@ def query_url_dict(URL_DICT):
             continue
         print("Collecting logs for device:", key)
         url = URL_DICT[key]
-        data = av1c.get_api(url)
+        data = ac.get_api(url)
         event_db[key] = data["events"]
     return event_db
 
 
 # Collect network information from orgs
-my_orgs = av1c.get_api(av1c.ORG_URL)
-org_info = av1c.select_org(my_orgs)
-net_info = av1c.process_org(org_info)
-net_dict = av1c.build_net_dict(net_info)
+my_orgs = ac.get_api(ac.ORG_URL)
+org_info = ac.select_org(my_orgs)
+net_info = ac.get_org_nets(org_info)
+net_dict = ac.build_net_dict(net_info)
 
 # https://developer.cisco.com/meraki/api-v1/get-network-events/
 dhcp_url_filter = (
