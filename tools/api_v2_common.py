@@ -29,6 +29,26 @@ def build_net_dict(NET_LIST):
     return net_dict
 
 
+def build_obj_hash(ORG_INFO):
+    obj_hash = {}
+    obj_url = "/organizations/orgId/policyObjects"
+    grp_url = "/organizations/orgId/policyObjects/groups"
+    org_id = ORG_INFO[1]
+    new_url = obj_url.replace("orgId", org_id)
+    objs = get_api(BASE_URL + new_url)
+    new_url = grp_url.replace("orgId", org_id)
+    grps = get_api(BASE_URL + new_url)
+    for x in objs:
+        obj_id = "OBJ(" + x["id"] + ")"
+        obj_name = x["name"]
+        obj_hash[obj_id] = obj_name
+    for x in grps:
+        obj_id = "GRP(" + x["id"] + ")"
+        obj_name = x["name"]
+        obj_hash[obj_id] = obj_name
+    return obj_hash
+
+
 def get_api_key():
     try:
         keyfile = open(".meraki.env", "r")
@@ -92,6 +112,14 @@ def get_org_nets(ORG_INFO):
     org_net_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_net_url)
     return net_list
+
+
+def get_ruleset(NET_ID, NET_NAME):
+    print("Processing", NET_NAME)
+    l3_url = "/networks/networkId/appliance/firewall/l3FirewallRules"
+    new_url = l3_url.replace("networkId", NET_ID)
+    ruleset = get_api(BASE_URL + new_url)
+    return ruleset
 
 
 def post_api(URL, PAYLOAD=None):
@@ -176,6 +204,33 @@ def select_org(ORG_DATA):
     print("Org ID is", org_dict[selected_org])
     # Pluck selection out and return as tuple
     return (selected_org, org_dict[selected_org])
+
+
+def xlate_ruleset(RULESET, ORG_INFO):
+    """ Accepts Meraki Ruleset as dict"""
+    obj_hash = build_obj_hash(ORG_INFO)
+    new_ruleset = {}
+    new_ruleset["rules"] = []
+    for entry in RULESET["rules"]:
+        # Assume multiple objects
+        src = entry["srcCidr"].split(",")
+        dst = entry["destCidr"].split(",")
+        hr_src = []
+        hr_dst = []
+        for x in src:
+            try:
+                hr_src.append(obj_hash[x])
+            except KeyError:
+                hr_src.append(x)
+        for x in dst:
+            try:
+                hr_dst.append(obj_hash[x])
+            except KeyError:
+                hr_dst.append(x)
+        entry["srcCidr"] = hr_src
+        entry["destCidr"] = hr_dst
+        new_ruleset["rules"].append(entry)
+    return new_ruleset
 
 
 OS_API_KEY = get_api_key()
