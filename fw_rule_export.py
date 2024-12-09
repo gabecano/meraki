@@ -38,10 +38,14 @@ file_path = os.path.join(folder_path, filename)
 # Collect network information from prod org
 net_info = ac.get_org_nets(org_info)
 net_dict = ac.build_net_dict(net_info)
+
 print("Networks to process:", len(net_dict))
 
 for net in net_dict:
     net_name = net_dict[net]["name"]
+    net_type = net_dict[net]["type"]
+    if "appliance" not in net_type:
+        continue
     sheet = net_name
     index = 1
     header = ["Rule Name", "Action", "Protocol",
@@ -62,7 +66,42 @@ for net in net_dict:
         excelhelper.write_row(row, sheet, file_path, index)
         index += 1
 
-# print(net_dict)
+policy_hash = ac.build_obj_hash(org_info)
+
+# Output Object Hash
+index = 1
+sheet = "Policy Objects"
+header = ["Object ID", "Name", "Value"]
+excelhelper.write_row(header, sheet, file_path, index)
+obj_hash = policy_hash["objects"]
+index += 1
+for obj in obj_hash:
+    row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
+    excelhelper.write_row(row, sheet, file_path, index)
+    index += 1
+
+# Output Group Hash
+index = 1
+sheet = "Policy Groups"
+header = ["Group ID", "Name", "Value"]
+excelhelper.write_row(header, sheet, file_path, index)
+grp_hash = policy_hash["groups"]
+index += 1
+for grp in grp_hash:
+    obj_ids = grp_hash[grp][1]
+    hr_objs = []
+    for id in obj_ids:
+        id = "OBJ(" + id + ")"
+        try:
+            # 0 for Name, 1 for cidr
+            hr_objs.append(obj_hash[id][0])
+        except KeyError:
+            hr_objs.append(id)
+    cell = ",".join(hr_objs)
+    row = [grp, grp_hash[grp][0], cell]
+    excelhelper.write_row(row, sheet, file_path, index)
+    index += 1
+
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-# Script execution takes around 120 seconds
+print("Create file", file_path)

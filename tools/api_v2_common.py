@@ -35,7 +35,9 @@ def build_net_dict(NET_LIST):
 def build_obj_hash(ORG_INFO):
     """ Takes ORG_INFO and pulls policy objects and groups
         Returns object hash as dict needed by xlate ruleset """
+    policy_hash = {}
     obj_hash = {}
+    grp_hash = {}
     org_id = ORG_INFO[1]
     new_url = OBJ_URL.replace("orgId", org_id)
     objs = get_api(BASE_URL + new_url)
@@ -44,12 +46,16 @@ def build_obj_hash(ORG_INFO):
     for x in objs:
         obj_id = "OBJ(" + x["id"] + ")"
         obj_name = x["name"]
-        obj_hash[obj_id] = obj_name
+        obj_val = x["cidr"]
+        obj_hash[obj_id] = [obj_name, obj_val]
     for x in grps:
-        obj_id = "GRP(" + x["id"] + ")"
-        obj_name = x["name"]
-        obj_hash[obj_id] = obj_name
-    return obj_hash
+        grp_id = "GRP(" + x["id"] + ")"
+        grp_name = x["name"]
+        grp_objs = x["objectIds"]
+        grp_hash[grp_id] = [grp_name, grp_objs]
+    policy_hash["objects"] = obj_hash
+    policy_hash["groups"] = grp_hash
+    return policy_hash
 
 
 def get_api_key():
@@ -70,6 +76,7 @@ def get_api_key():
 def get_api(URL, PAYLOAD=None):
     """ Parameters
         URL string corresponding to API resource
+        .
         Payload: optional for GET, but required for PUT
     RETURNS
         json response from API in a dictionary """
@@ -194,31 +201,34 @@ def select_org(ORG_DATA):
     return (selected_org, org_dict[selected_org])
 
 
+def xlate_entry(FIELD, POLICY_HASH):
+    """ Accepts an firewall rule field as a list
+    Translate with policy_hash and returns human friendly list"""
+    hr_field = []
+    for x in FIELD:
+        try:
+            hr_field.append(POLICY_HASH["objects"][x][0])
+        except KeyError:
+            try:
+                hr_field.append(POLICY_HASH["groups"][x][0])
+            except KeyError:
+                hr_field.append(x)
+    return hr_field
+
+
 def xlate_ruleset(RULESET, ORG_INFO):
-    """ Accepts Meraki Ruleset @ L3_URL as dict 
+    """ Accepts Meraki Ruleset @ L3_URL as dict
         Returns rulset with OBJs and GRPs substituted as list
         Not one for one compatible with orginal ruleset """
-    obj_hash = build_obj_hash(ORG_INFO)
+    policy_hash = build_obj_hash(ORG_INFO)
     new_ruleset = {}
     new_ruleset["rules"] = []
     for entry in RULESET["rules"]:
-        # Assume multiple objects
+        # Assume multiple objects in field
         src = entry["srcCidr"].split(",")
         dst = entry["destCidr"].split(",")
-        hr_src = []
-        hr_dst = []
-        for x in src:
-            try:
-                hr_src.append(obj_hash[x])
-            except KeyError:
-                hr_src.append(x)
-        for x in dst:
-            try:
-                hr_dst.append(obj_hash[x])
-            except KeyError:
-                hr_dst.append(x)
-        entry["srcCidr"] = hr_src
-        entry["destCidr"] = hr_dst
+        entry["srcCidr"] = xlate_entry(src, policy_hash)
+        entry["destCidr"] = xlate_entry(dst, policy_hash)
         new_ruleset["rules"].append(entry)
     return new_ruleset
 
