@@ -66,7 +66,7 @@ def process_appliance(NET_ID, NET_NAME):
     vlan_status = ac.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
         process_vlans(NET_ID)
-    file_path = ac.get_filepath("appliances", NET_NAME)
+    file_path = ac.get_filepath("appliances", NET_NAME, ".json")
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -79,7 +79,7 @@ def process_switch(NET_ID, NET_NAME):
     """
     parse_net_urls(switch_urls, NET_ID)
     parse_serial_urls(sw_serial_url, NET_ID)
-    file_path = ac.get_filepath("switches", NET_NAME)
+    file_path = ac.get_filepath("switches", NET_NAME, ".json")
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -132,7 +132,7 @@ def process_wireless(NET_ID, NET_NAME):
     parse_serial_urls(ap_serial_url, NET_ID)
     # We should know which SSIDs are active now
     process_ssids(NET_ID)
-    file_path = ac.get_filepath("wireless", NET_NAME)
+    file_path = ac.get_filepath("wireless", NET_NAME, ".json")
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
@@ -240,7 +240,7 @@ net_info = ac.get_org_nets(org_info)
 parse_org_urls(org_urls, org_info[1])
 
 # Print Org level infor into networks file/folder
-file_path = ac.get_filepath("networks", org_info[0])
+file_path = ac.get_filepath("networks", org_info[0], ".json")
 with open(file_path, "w", encoding="utf-8") as jf:
     json.dump(net_info, jf, ensure_ascii=False, indent=4)
     json.dump(org_dict, jf, ensure_ascii=False, indent=4)
@@ -268,23 +268,17 @@ for net in net_dict:
         process_wireless(net, net_name)
 
 # Update checkpoint inventory file with all created configs
-folder_path = os.path.join(OS_CWD, "checkpoint", org_info[0])
+file_path = ac.get_filepath("checkpoint", org_info[0], ".txt")
 
-if not os.path.exists(folder_path):
-    os.makedirs(folder_path)
-
-checkpoint = time.strftime("%Y%m%d_%H%M%S") + ".txt"
-chkpnt_path = os.path.join(folder_path, checkpoint)
-
-with open(chkpnt_path, "w") as ifp:
+with open(file_path, "w") as ifp:
     for cfg_file in cfg_list:
         cfg_size = os.path.getsize(cfg_file)
         # Assume cfg is 1000 < x < 100,000 bytes
-        hr_cfg_size = (cfg_size/1000)
-        out_line = cfg_file + " " + str(hr_cfg_size) + " kB\n"
+        hr_cfg_size = "{:.1f}".format(cfg_size/1000)
+        out_line = cfg_file + ", " + str(hr_cfg_size) + " kB\n"
         ifp.write(out_line)
 
 elapsed_time = time.time() - start_time
-print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-print("List of config files located at\n", chkpnt_path)
+print("Script executed in", "{:.1f}".format(elapsed_time), "seconds")
+print("List of config files located at\n", file_path)
 # Script execution takes around 120 seconds

@@ -90,11 +90,12 @@ def get_api(URL, PAYLOAD=None):
     return json_resp
 
 
-def get_filepath(FOLDER, FILENAME):
+def get_filepath(FOLDER, FILENAME, EXT):
     """ Generates file and directory structure
     Parameters:
         FOLDER: string of network type(appliance, switch, etc)
         FILENAME: string of name, may include spaces etc
+        EXT: string of desired file extension
     RETURNS:
         file_path: OS specific full file path with extension """
     folder_path = os.path.join(OS_CWD, FOLDER, FILENAME)
@@ -104,7 +105,7 @@ def get_filepath(FOLDER, FILENAME):
         os.makedirs(folder_path)
 
     # Construct the specific filename, suffix and location
-    filename = time.strftime("%Y%m%d_%H%M%S") + ".json"
+    filename = time.strftime("%Y%m%d_%H%M%S") + EXT
     file_path = os.path.join(folder_path, filename)
     return file_path
 
