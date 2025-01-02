@@ -33,8 +33,8 @@ def build_net_dict(NET_LIST):
 
 
 def build_obj_hash(ORG_INFO):
-    """ Takes ORG_INFO and pulls policy objects and groups
-        Returns object hash as dict needed by xlate ruleset """
+    """Takes ORG_INFO and pulls policy objects and groups
+    Returns object hash as dict needed by xlate ruleset"""
     policy_hash = {}
     obj_hash = {}
     grp_hash = {}
@@ -74,30 +74,30 @@ def get_api_key():
 
 
 def get_api(URL, PAYLOAD=None):
-    """ Parameters
+    """Parameters
         URL string corresponding to API resource
-        .
         Payload: optional for GET, but required for PUT
     RETURNS
-        json response from API in a dictionary """
+        json response from API in a dictionary"""
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
     response = requests.request("GET", URL, headers=headers, data=PAYLOAD)
+    # Need error checking here
     json_resp = response.json()
     return json_resp
 
 
 def get_filepath(FOLDER, FILENAME, EXT):
-    """ Generates file and directory structure
+    """Generates file and directory structure
     Parameters:
         FOLDER: string of network type(appliance, switch, etc)
         FILENAME: string of name, may include spaces etc
         EXT: string of desired file extension
     RETURNS:
-        file_path: OS specific full file path with extension """
+        file_path: OS specific full file path with extension"""
     folder_path = os.path.join(OS_CWD, FOLDER, FILENAME)
 
     # Create the folder structure if needed
@@ -111,26 +111,26 @@ def get_filepath(FOLDER, FILENAME, EXT):
 
 
 def get_org_nets(ORG_INFO):
-    """ ORG_INFO: Tuple of (org_name, org_id)
+    """ORG_INFO: Tuple of (org_name, org_id)
     Parse and extract list of networks.
-    RETURNS: list of networks in a config file """
+    RETURNS: list of networks in a config file"""
     org_net_url = ORG_URL + "/" + ORG_INFO[1] + "/networks"
     net_list = get_api(org_net_url)
     return net_list
 
 
 def get_ruleset_l3(NET_ID):
-    """ Gathers ruleset JSON object and returns it for a NET_ID """
+    """Gathers ruleset JSON object and returns it for a NET_ID"""
     new_url = L3_URL.replace("networkId", NET_ID)
     ruleset = get_api(BASE_URL + new_url)
     return ruleset
 
 
 def post_api(URL, PAYLOAD=None):
-    """ URL: string corresponding to API resource
+    """URL: string corresponding to API resource
     PAYLOAD: optional for GET, but required for PUT and POST
     RETURNS
-        json response from API in a dictionary """
+        json response from API in a dictionary"""
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -142,11 +142,11 @@ def post_api(URL, PAYLOAD=None):
 
 
 def put_api(URL, PAYLOAD=None):
-    """ Parameters
+    """Parameters
     URL: string corresponding to API resource
     PAYLOAD: optional for GET, but required for PUT and POST
     RETURNS:
-        json response from API in a dictionary """
+        json response from API in a dictionary"""
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -158,10 +158,10 @@ def put_api(URL, PAYLOAD=None):
 
 
 def read_mappings():
-    """ Uses a CSV file to determine what parts of the "config" to collect
+    """Uses a CSV file to determine what parts of the "config" to collect
     RETURNS:
         table : list(rows) of lists(columns)
-        each row is a URL endpoint, column is the URL parts """
+        each row is a URL endpoint, column is the URL parts"""
     mappings = open(CFG_CSV, "r")
     rows = list(mappings)
     table = []
@@ -172,8 +172,8 @@ def read_mappings():
 
 
 def select_org(ORG_DATA):
-    """ ORG_DATA: List of dictionaries from API call
-    RETURNS: User selected org as tuple(org name, org id) """
+    """ORG_DATA: List of dictionaries from API call
+    RETURNS: User selected org as tuple(org name, org id)"""
     selected_org = None
     org_dict = {}
     # ORG DATA is a list when successful, dict otherwise
@@ -203,7 +203,7 @@ def select_org(ORG_DATA):
 
 
 def xlate_entry(FIELD, POLICY_HASH):
-    """ Accepts an firewall rule field as a list
+    """Accepts an firewall rule field as a list
     Translate with policy_hash and returns human friendly list"""
     hr_field = []
     for x in FIELD:
@@ -218,9 +218,9 @@ def xlate_entry(FIELD, POLICY_HASH):
 
 
 def xlate_ruleset(RULESET, ORG_INFO):
-    """ Accepts Meraki Ruleset @ L3_URL as dict
-        Returns rulset with OBJs and GRPs substituted as list
-        Not one for one compatible with orginal ruleset """
+    """Accepts Meraki Ruleset @ L3_URL as dict
+    Returns rulset with OBJs and GRPs substituted as list
+    Not one for one compatible with orginal ruleset"""
     policy_hash = build_obj_hash(ORG_INFO)
     new_ruleset = {}
     new_ruleset["rules"] = []
