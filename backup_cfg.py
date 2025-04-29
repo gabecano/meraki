@@ -21,9 +21,9 @@ ssid_urls = []
 
 
 def build_urls(TABLE):
-    """ Receive a list of lists then construct URLs that will be accessed.
+    """Receive a list of lists then construct URLs that will be accessed.
     Will need to be updated as the API evolves.
-    Opportunity for async, multithreading here """
+    Opportunity for async, multithreading here"""
     url_list = []
     for urn_parts in TABLE:
         url_candidate = BASE_URL
@@ -38,12 +38,12 @@ def build_urls(TABLE):
 
 
 def check_switch_stacks(NET_ID):
-    """ Grab information on switch stacks
-        Gather info on any Layer 3 interfaces """
+    """Grab information on switch stacks
+    Gather info on any Layer 3 interfaces"""
     net_url = "/networks/" + NET_ID + "/switch/stacks"
     stack_list = net_dict[NET_ID][net_url]
     for ele in stack_list:
-        stack_id = ele['id']
+        stack_id = ele["id"]
         new_url = BASE_URL + net_url + "/" + stack_id + "/routing/interfaces"
         process_net_url(NET_ID, new_url)
         json_data = ac.get_api(new_url)
@@ -66,11 +66,19 @@ def process_appliance(NET_ID, NET_NAME):
     vlan_status = ac.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
         process_vlans(NET_ID)
-    file_path = ac.get_filepath("appliances", NET_NAME, ".json")
+    file_path = ac.get_filepath(NET_NAME, "appliances", ".json")
+    write_reset_dict(NET_ID, NET_NAME, file_path)
+
+
+def write_reset_dict(NET_ID, NET_NAME, file_path):
+    """Save configuration data to a file for network
+    Combined networks need to save the config separately"""
     with open(file_path, "w", encoding="utf-8") as jf:
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
     cfg_list.append(file_path)
+    net_dict[NET_ID] = {}
+    net_dict[NET_ID]["name"] = NET_NAME
 
 
 def process_switch(NET_ID, NET_NAME):
@@ -79,11 +87,8 @@ def process_switch(NET_ID, NET_NAME):
     """
     parse_net_urls(switch_urls, NET_ID)
     parse_serial_urls(sw_serial_url, NET_ID)
-    file_path = ac.get_filepath("switches", NET_NAME, ".json")
-    with open(file_path, "w", encoding="utf-8") as jf:
-        json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
-    # Document new config file in inventory
-    cfg_list.append(file_path)
+    file_path = ac.get_filepath(NET_NAME, "switches", ".json")
+    write_reset_dict(NET_ID, NET_NAME, file_path)
 
 
 def process_ssids(NET_ID):
@@ -132,17 +137,14 @@ def process_wireless(NET_ID, NET_NAME):
     parse_serial_urls(ap_serial_url, NET_ID)
     # We should know which SSIDs are active now
     process_ssids(NET_ID)
-    file_path = ac.get_filepath("wireless", NET_NAME, ".json")
-    with open(file_path, "w", encoding="utf-8") as jf:
-        json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
-    # Document new config file in inventory
-    cfg_list.append(file_path)
+    file_path = ac.get_filepath(NET_NAME, "wireless", ".json")
+    write_reset_dict(NET_ID, NET_NAME, file_path)
 
 
 def parse_net_urls(URL_LIST, NET_ID):
-    """ Accepts a URL list and populates in Meraki network ID
+    """Accepts a URL list and populates in Meraki network ID
     Calls API against that network ID for all URLs
-    Update data net_dict data structure """
+    Update data net_dict data structure"""
     # This function is highly utilized and should be optimized
     for url in URL_LIST:
         # Replace generic URL with actual endpoint URL
@@ -151,7 +153,7 @@ def parse_net_urls(URL_LIST, NET_ID):
 
 
 def parse_org_urls(URL_LIST, ORG_ID):
-    """ Accepts a URL list and populates in Meraki org ID """
+    """Accepts a URL list and populates in Meraki org ID"""
     for url in URL_LIST:
         # Replace generic RUL with actual enpoint URL
         new_url = url.replace("orgId", ORG_ID)
@@ -184,18 +186,18 @@ def parse_serial_urls(URL_LIST, NET_ID):
 
 
 def process_net_url(NET_ID, URL):
-    """ Accepts a single NET_ID and URL
+    """Accepts a single NET_ID and URL
     Calls API endpoing for that URL
-    Update data net_dict data structure """
+    Update data net_dict data structure"""
     json_data = ac.get_api(URL)
     url_suffix = URL.removeprefix(BASE_URL)
     net_dict[NET_ID][url_suffix] = json_data
 
 
 def process_org_url(ORG_ID, URL):
-    """ Accepts a single org ID and URL
+    """Accepts a single org ID and URL
     Calls API endpoing for that URL
-    Update data net_dict data structure """
+    Update data net_dict data structure"""
     json_data = ac.get_api(URL)
     url_suffix = URL.removeprefix(BASE_URL)
     org_dict[url_suffix] = json_data
@@ -254,7 +256,10 @@ print("Networks to process:", len(net_dict))
 for net in net_dict:
     # Breaks if network has more than one type
     net_name = net_dict[net]["name"]
-    net_type = net_dict[net]["type"][0]
+    if len(net_dict[net]["type"]) > 1:
+        net_type = "combined"
+    else:
+        net_type = net_dict[net]["type"][0]
     dev_url = BASE_URL + "/networks/" + net + "/devices"
 
     if net_type == "appliance":
@@ -266,6 +271,13 @@ for net in net_dict:
     if net_type == "wireless":
         print("Processing access points in", net_name)
         process_wireless(net, net_name)
+    if net_type == "combined":
+        print("Processing appliances in", net_name)
+        process_appliance(net, net_name)
+        print("Processing switches in", net_name)
+        process_switch(net, net_name)
+        print("Processing access points in", net_name)
+        process_wireless(net, net_name)
 
 # Update checkpoint inventory file with all created configs
 file_path = ac.get_filepath("checkpoint", org_info[0], ".txt")
@@ -274,7 +286,7 @@ with open(file_path, "w") as ifp:
     for cfg_file in cfg_list:
         cfg_size = os.path.getsize(cfg_file)
         # Assume cfg is 1000 < x < 100,000 bytes
-        hr_cfg_size = "{:.1f}".format(cfg_size/1000)
+        hr_cfg_size = "{:.1f}".format(cfg_size / 1000)
         out_line = cfg_file + ", " + str(hr_cfg_size) + " kB\n"
         ifp.write(out_line)
 
