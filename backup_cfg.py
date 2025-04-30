@@ -4,7 +4,7 @@ import json
 import os
 import time
 
-VERSION = 3.0
+VERSION = "4.0"
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
@@ -24,6 +24,7 @@ def build_urls(TABLE):
     """Receive a list of lists then construct URLs that will be accessed.
     Will need to be updated as the API evolves.
     Opportunity for async, multithreading here"""
+    # TODO: Implement async or multithreading to optimize URL construction
     url_list = []
     for urn_parts in TABLE:
         url_candidate = BASE_URL
@@ -77,8 +78,10 @@ def write_reset_dict(NET_ID, NET_NAME, file_path):
         json.dump(net_dict[NET_ID], jf, ensure_ascii=False, indent=4)
     # Document new config file in inventory
     cfg_list.append(file_path)
+    net_type_list = net_dict[NET_ID]["type"]
     net_dict[NET_ID] = {}
     net_dict[NET_ID]["name"] = NET_NAME
+    net_dict[NET_ID]["type"] = net_type_list
 
 
 def process_switch(NET_ID, NET_NAME):
@@ -242,10 +245,10 @@ net_info = ac.get_org_nets(org_info)
 parse_org_urls(org_urls, org_info[1])
 
 # Print Org level infor into networks file/folder
-file_path = ac.get_filepath("networks", org_info[0], ".json")
+file_path = ac.get_filepath(org_info[0], "networks", ".json")
 with open(file_path, "w", encoding="utf-8") as jf:
-    json.dump(net_info, jf, ensure_ascii=False, indent=4)
-    json.dump(org_dict, jf, ensure_ascii=False, indent=4)
+    merged_data = {"net_info": net_info, "org_dict": org_dict}
+    json.dump(merged_data, jf, ensure_ascii=False, indent=4)
 cfg_list.append(file_path)
 
 net_dict = ac.build_net_dict(net_info)
@@ -272,20 +275,27 @@ for net in net_dict:
         print("Processing access points in", net_name)
         process_wireless(net, net_name)
     if net_type == "combined":
-        print("Processing appliances in", net_name)
-        process_appliance(net, net_name)
-        print("Processing switches in", net_name)
-        process_switch(net, net_name)
-        print("Processing access points in", net_name)
-        process_wireless(net, net_name)
+        if "appliance" in net_dict[net]["type"]:
+            print("Processing appliances in", net_name)
+            process_appliance(net, net_name)
+        if "switch" in net_dict[net]["type"]:
+            print("Processing switches in", net_name)
+            process_switch(net, net_name)
+        if "wireless" in net_dict[net]["type"]:
+            print("Processing access points in", net_name)
+            process_wireless(net, net_name)
 
 # Update checkpoint inventory file with all created configs
-file_path = ac.get_filepath("checkpoint", org_info[0], ".txt")
+file_path = ac.get_filepath(org_info[0], "checkpoint", ".txt")
 
 with open(file_path, "w") as ifp:
     for cfg_file in cfg_list:
         cfg_size = os.path.getsize(cfg_file)
-        # Assume cfg is 1000 < x < 100,000 bytes
+        # Validate configuration file size against configurable thresholds
+        MIN_CFG_SIZE = 1000  # Minimum size in bytes
+        MAX_CFG_SIZE = 100000  # Maximum size in bytes
+        if not (MIN_CFG_SIZE <= cfg_size <= MAX_CFG_SIZE):
+            print(f"Warning: {cfg_file} size is unexpected: {cfg_size} bytes")
         hr_cfg_size = "{:.1f}".format(cfg_size / 1000)
         out_line = cfg_file + ", " + str(hr_cfg_size) + " kB\n"
         ifp.write(out_line)
@@ -293,4 +303,4 @@ with open(file_path, "w") as ifp:
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.1f}".format(elapsed_time), "seconds")
 print("List of config files located at\n", file_path)
-# Script execution takes around 120 seconds
+print("Script complete")
