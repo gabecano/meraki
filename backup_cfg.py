@@ -169,6 +169,9 @@ def parse_serial_urls(URL_LIST, NET_ID):
     Calls API against list of serial numbers for all URLs
     Update data net_dict data structure
     """
+    # Pull all serial numbers for the organization
+    # Store in hash dictionary ser_dict
+    # Use NET_ID to query for needed serials numbers only
     serial_nums = []
     serial_data = ac.get_api(dev_url)
     url_suffix = dev_url.removeprefix(BASE_URL)
@@ -259,31 +262,17 @@ print("Networks to process:", len(net_dict))
 for net in net_dict:
     # Breaks if network has more than one type
     net_name = net_dict[net]["name"]
-    if len(net_dict[net]["type"]) > 1:
-        net_type = "combined"
-    else:
-        net_type = net_dict[net]["type"][0]
     dev_url = BASE_URL + "/networks/" + net + "/devices"
 
-    if net_type == "appliance":
+    if "appliance" in net_dict[net]["type"]:
         print("Processing appliances in", net_name)
         process_appliance(net, net_name)
-    if net_type == "switch":
+    if "switch" in net_dict[net]["type"]:
         print("Processing switches in", net_name)
         process_switch(net, net_name)
-    if net_type == "wireless":
+    if "wireless" in net_dict[net]["type"]:
         print("Processing access points in", net_name)
         process_wireless(net, net_name)
-    if net_type == "combined":
-        if "appliance" in net_dict[net]["type"]:
-            print("Processing appliances in", net_name)
-            process_appliance(net, net_name)
-        if "switch" in net_dict[net]["type"]:
-            print("Processing switches in", net_name)
-            process_switch(net, net_name)
-        if "wireless" in net_dict[net]["type"]:
-            print("Processing access points in", net_name)
-            process_wireless(net, net_name)
 
 # Update checkpoint inventory file with all created configs
 file_path = ac.get_filepath(org_info[0], "checkpoint", ".txt")
@@ -292,8 +281,8 @@ with open(file_path, "w") as ifp:
     for cfg_file in cfg_list:
         cfg_size = os.path.getsize(cfg_file)
         # Validate configuration file size against configurable thresholds
-        MIN_CFG_SIZE = 1000  # Minimum size in bytes
-        MAX_CFG_SIZE = 100000  # Maximum size in bytes
+        MIN_CFG_SIZE = 500  # Minimum size in bytes
+        MAX_CFG_SIZE = 1000000  # Maximum size in bytes
         if not (MIN_CFG_SIZE <= cfg_size <= MAX_CFG_SIZE):
             print(f"Warning: {cfg_file} size is unexpected: {cfg_size} bytes")
         hr_cfg_size = "{:.1f}".format(cfg_size / 1000)
