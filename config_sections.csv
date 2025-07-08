@@ -20,9 +20,11 @@ networks,networkId,appliance,vlans
 networks,networkId,appliance,vpn,siteToSiteVpn
 networks,networkId,appliance,warmSpare
 networks,networkId,appliance,ports
+networks,networkId,appliance,staticRoutes
 networks,networkId,switch,linkAggregations
 networks,networkId,switch,stacks
 devices,serial,switch,ports
+devices,serial,switch,routing,interfaces
 networks,networkId,switch,qosRules
 networks,networkId,switch,settings
 networks,networkId,switch,stp
