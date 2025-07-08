@@ -21,6 +21,7 @@ networks,networkId,appliance,vpn,siteToSiteVpn
 networks,networkId,appliance,warmSpare
 networks,networkId,appliance,ports
 networks,networkId,appliance,staticRoutes
+networks,networkId,switch,accessControlLists
 networks,networkId,switch,linkAggregations
 networks,networkId,switch,stacks
 devices,serial,switch,ports
