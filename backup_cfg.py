@@ -152,7 +152,7 @@ def parse_org_urls(URL_LIST, ORG_ID):
     """Accepts a URL list and populates in Meraki org ID"""
     for url in URL_LIST:
         new_url = url.replace("orgId", ORG_ID)
-        process_org_url(ORG_ID, new_url)
+        process_org_url(new_url)
 
 
 def parse_serial_urls(URL_LIST, NET_ID):
@@ -187,8 +187,8 @@ def process_net_url(NET_ID, URL):
     net_dict[NET_ID][url_suffix] = json_data
 
 
-def process_org_url(ORG_ID, URL):
-    """Accepts a single org ID and URL
+def process_org_url(URL):
+    """Accepts a single org URL
     Calls API endpoint for that URL
     Update data net_dict data structure"""
     json_data = ac.get_api(URL)
@@ -269,7 +269,7 @@ def main():
             MIN_CFG_SIZE = 500  # size in bytes
             MAX_CFG_SIZE = 1000000  # size in bytes
             if not (MIN_CFG_SIZE <= cfg_size <= MAX_CFG_SIZE):
-                print(f"Warning: {cfg_file} size is unexpected: {cfg_size} bytes")
+                print(f"Warning: {cfg_file} size is: {cfg_size} bytes")
             hr_cfg_size = "{:.1f}".format(cfg_size / 1000)
             out_line = cfg_file + ", " + str(hr_cfg_size) + " kB\n"
             ifp.write(out_line)
