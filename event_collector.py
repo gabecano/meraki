@@ -233,30 +233,31 @@ def query_url_dict(URL_DICT):
     return event_db
 
 
-# Collect network information from orgs
-my_orgs = ac.get_api(ac.ORG_URL)
-org_info = ac.select_org(my_orgs)
-net_info = ac.get_org_nets(org_info)
-net_dict = ac.build_net_dict(net_info)
+if __name__ == "__main__":
+    # Collect network information from orgs
+    my_orgs = ac.get_api(ac.ORG_URL)
+    org_info = ac.select_org(my_orgs)
+    net_info = ac.get_org_nets(org_info)
+    net_dict = ac.build_net_dict(net_info)
 
-# https://developer.cisco.com/meraki/api-v1/get-network-events/
-dhcp_url_filter = (
-    BASE_URL
-    + "/networks/NET_ID/events?"
-    + "productType=appliance&"  # needed for combined networks
-    + "includedEventTypes[]=dhcp_lease&"
-    + "perPage=1000"
-)
+    # https://developer.cisco.com/meraki/api-v1/get-network-events/
+    dhcp_url_filter = (
+        BASE_URL
+        + "/networks/NET_ID/events?"
+        + "productType=appliance&"  # needed for combined networks
+        + "includedEventTypes[]=dhcp_lease&"
+        + "perPage=1000"
+    )
 
-for net_id in net_dict:
-    net_name = net_dict[net_id]["name"]
-    dev_db = gen_dev_db(net_id)
-    print("Found", len(dev_db), "Devices in Network", net_name)
-    user_db = map_dev_to_user(net_id)
-    dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
-    print("Only", len(dev_url_dict), "devices have a user associated")
-    dev_event_db = query_url_dict(dev_url_dict)
-    print("Processing logs for all devices in:", net_name)
-    dev_access_db = gen_dev_access_db(dev_event_db, net_id)
-    print("Writing data to files for:", net_name)
-    process_dhcp_events(dev_access_db, user_db, net_id)
+    for net_id in net_dict:
+        net_name = net_dict[net_id]["name"]
+        dev_db = gen_dev_db(net_id)
+        print("Found", len(dev_db), "Devices in Network", net_name)
+        user_db = map_dev_to_user(net_id)
+        dev_url_dict = build_dev_urls(dev_db, user_db, net_id)
+        print("Only", len(dev_url_dict), "devices have a user associated")
+        dev_event_db = query_url_dict(dev_url_dict)
+        print("Processing logs for all devices in:", net_name)
+        dev_access_db = gen_dev_access_db(dev_event_db, net_id)
+        print("Writing data to files for:", net_name)
+        process_dhcp_events(dev_access_db, user_db, net_id)
