@@ -180,7 +180,7 @@ def parse_serial_urls(URL_LIST, NET_ID):
 
 def process_net_url(NET_ID, URL):
     """Accepts a single NET_ID and URL
-    Calls API endpoing for that URL
+    Calls API endpoint for that URL
     Update data net_dict data structure"""
     json_data = ac.get_api(URL)
     url_suffix = URL.removeprefix(BASE_URL)
@@ -189,7 +189,7 @@ def process_net_url(NET_ID, URL):
 
 def process_org_url(ORG_ID, URL):
     """Accepts a single org ID and URL
-    Calls API endpoing for that URL
+    Calls API endpoint for that URL
     Update data net_dict data structure"""
     json_data = ac.get_api(URL)
     url_suffix = URL.removeprefix(BASE_URL)
