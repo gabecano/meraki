@@ -1,5 +1,5 @@
-# Read the stored Json files collected by the backup process
-# Depends on backup_api_v1.py to collect configurations from Dashboard
+# Read JSON configuration files saved by backup_cfg.py
+# Configurations were exported from Dashboard with backup_cfg.py
 from tools import api_v1_common as av1c
 import json
 import os
