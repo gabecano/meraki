@@ -1,0 +1,37 @@
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import tools.api_v2_common as api
+
+
+def test_build_net_dict():
+    net_list = [
+        {"id": "n1", "name": "Net1", "productTypes": ["appliance", "switch"]},
+        {"id": "n2", "name": "Net2", "productTypes": ["wireless"]},
+    ]
+    result = api.build_net_dict(net_list)
+    assert result == {
+        "n1": {"name": "Net1", "type": ["appliance", "switch"]},
+        "n2": {"name": "Net2", "type": ["wireless"]},
+    }
+
+
+def test_get_filepath(tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "OS_CWD", str(tmp_path))
+    path = api.get_filepath("appliance", "testnet", ".json")
+    assert path.startswith(str(tmp_path))
+    assert os.path.exists(os.path.dirname(path))
+
+
+def test_xlate_entry():
+    policy_hash = {
+        "objects": {"OBJ(1)": ["Host1", "10.0.0.1"]},
+        "groups": {"GRP(1)": ["Group1", ["OBJ(1)"]]},
+    }
+    field = ["OBJ(1)", "GRP(1)", "10.0.0.0/24"]
+    result = api.xlate_entry(field, policy_hash)
+    assert result == ["Host1", "Group1", "10.0.0.0/24"]
+
