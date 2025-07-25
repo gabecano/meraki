@@ -170,6 +170,8 @@ def collect_wireless_rules(org_info, net_id, net_name):
         num = ssid.get("number")
         if num is None:
             continue
+        if not ssid.get("enabled", False):
+            continue
         ssid_name = ssid.get("name", f"SSID {num}")
         sheetname = sanitize_sheetname(f"{net_name} {ssid_name}")
         print("Processing", net_name, "SSID", ssid_name)

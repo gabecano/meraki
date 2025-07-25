@@ -69,3 +69,34 @@ def test_process_wireless_ruleset(monkeypatch):
     assert calls[0][0][0] == "Rule Name"
     assert calls[1][0][0] == "Wireless"
 
+
+def test_collect_wireless_rules_skips_disabled(monkeypatch):
+    """Disabled SSIDs should not trigger rule collection."""
+
+    def fake_get_ssids(net_id):
+        return [
+            {"number": 1, "name": "Enabled", "enabled": True},
+            {"number": 2, "name": "Disabled", "enabled": False},
+            {"number": 3, "name": "Missing"},
+        ]
+
+    called_rulesets = []
+
+    def fake_get_ruleset(net_id, num):
+        called_rulesets.append(num)
+        return {}
+
+    called_process = []
+
+    def fake_process(org_info, sheet, ruleset):
+        called_process.append(sheet)
+
+    monkeypatch.setattr(fw.ac, "get_wireless_ssids", fake_get_ssids)
+    monkeypatch.setattr(fw.ac, "get_wireless_ruleset", fake_get_ruleset)
+    monkeypatch.setattr(fw, "process_wireless_ruleset", fake_process)
+
+    fw.collect_wireless_rules(None, "N1", "Net")
+
+    assert called_rulesets == [1]
+    assert called_process == ["Net Enabled"]
+
