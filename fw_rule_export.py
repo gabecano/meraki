@@ -88,12 +88,46 @@ def collect_appliance_rules(org_info, net_id, net_name):
     process_ruleset(org_info, sheetname, ruleset)
 
 
+def process_acls(sheetname, acl_set):
+    """Write switch ACLs to an Excel sheet"""
+
+    index = 1
+    header = [
+        "Comment",
+        "Policy",
+        "IP Version",
+        "Protocol",
+        "Source",
+        "Src Port",
+        "Dest",
+        "Dst Port",
+        "VLAN",
+    ]
+    excelhelper.write_row(header, sheetname, file_prefix, index)
+    index = 2
+
+    for entry in acl_set.get("rules", []):
+        row = [
+            entry.get("comment"),
+            entry.get("policy"),
+            entry.get("ipVersion"),
+            entry.get("protocol"),
+            entry.get("srcCidr"),
+            entry.get("srcPort"),
+            entry.get("dstCidr"),
+            entry.get("dstPort"),
+            entry.get("vlan"),
+        ]
+        excelhelper.write_row(row, sheetname, file_prefix, index)
+        index += 1
+
+
 def collect_switch_acls(org_info, net_id, net_name):
     """Gather switch ACLs for a network"""
     sheetname = sanitize_sheetname(net_name + " Switch ACLs")
     print("Processing switch ACLs for", net_name)
-    ruleset = ac.get_switch_acls(net_id)
-    process_ruleset(org_info, sheetname, ruleset)
+    acl_set = ac.get_switch_acls(net_id)
+    process_acls(sheetname, acl_set)
 
 
 def collect_wireless_rules(org_info, net_id, net_name):
