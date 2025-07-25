@@ -4,7 +4,7 @@ import os
 import time
 
 # new meraki backup script that leverages version 1 of the API
-VERSION = "4.0"
+VERSION = "4.1"
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
@@ -20,6 +20,7 @@ sw_serial_url = []
 ap_serial_url = []
 ssid_urls = []
 net_dict = {}
+ORG_NAME = ""
 
 
 def build_urls(TABLE):
@@ -65,7 +66,7 @@ def process_appliance(NET_ID, NET_NAME):
     vlan_status = ac.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
         process_vlans(NET_ID)
-    file_path = ac.get_filepath(NET_NAME, "appliances", ".json")
+    file_path = ac.get_filepath(os.path.join(ORG_NAME, NET_NAME), "appliances", ".json")
     write_reset_dict(NET_ID, NET_NAME, file_path)
 
 
@@ -86,7 +87,7 @@ def process_switch(NET_ID, NET_NAME):
     """
     parse_net_urls(switch_urls, NET_ID)
     parse_serial_urls(sw_serial_url, NET_ID)
-    file_path = ac.get_filepath(NET_NAME, "switches", ".json")
+    file_path = ac.get_filepath(os.path.join(ORG_NAME, NET_NAME), "switches", ".json")
     write_reset_dict(NET_ID, NET_NAME, file_path)
 
 
@@ -134,7 +135,7 @@ def process_wireless(NET_ID, NET_NAME):
     parse_net_urls(wireless_urls, NET_ID)
     parse_serial_urls(ap_serial_url, NET_ID)
     process_ssids(NET_ID)
-    file_path = ac.get_filepath(NET_NAME, "wireless", ".json")
+    file_path = ac.get_filepath(os.path.join(ORG_NAME, NET_NAME), "wireless", ".json")
     write_reset_dict(NET_ID, NET_NAME, file_path)
 
 
@@ -198,13 +199,14 @@ def process_org_url(URL):
 
 def main():
     # Start main
-    global dev_url, net_dict
+    global dev_url, net_dict, ORG_NAME
     start_time = time.time()
     print("Script Version", VERSION)
 
     # Collect network information from orgs
     my_orgs = ac.get_api(ac.ORG_URL)
     org_info = ac.select_org(my_orgs)
+    ORG_NAME = org_info[0]
 
     # Load user selected configuration sections and convert to API URL
     table = ac.read_mappings()
@@ -236,8 +238,8 @@ def main():
     net_info = ac.get_org_nets(org_info)
     parse_org_urls(org_urls, org_info[1])
 
-    # Print Org level infor into networks file/folder
-    file_path = ac.get_filepath(org_info[0], "networks", ".json")
+    # Save organization-level network information under <ORG_NAME>/networks
+    file_path = ac.get_filepath(ORG_NAME, "networks", ".json")
     with open(file_path, "w", encoding="utf-8") as jf:
         merged_data = {"net_info": net_info, "org_dict": org_dict}
         json.dump(merged_data, jf, ensure_ascii=False, indent=4)
@@ -262,7 +264,7 @@ def main():
             process_wireless(net, net_name)
 
     # Update checkpoint inventory file with all created configs
-    file_path = ac.get_filepath(org_info[0], "checkpoint", ".txt")
+    file_path = ac.get_filepath(ORG_NAME, "checkpoint", ".txt")
     with open(file_path, "w") as ifp:
         for cfg_file in cfg_list:
             cfg_size = os.path.getsize(cfg_file)

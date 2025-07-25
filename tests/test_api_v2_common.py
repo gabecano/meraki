@@ -26,6 +26,14 @@ def test_get_filepath(tmp_path, monkeypatch):
     assert os.path.exists(os.path.dirname(path))
 
 
+def test_get_filepath_nested(tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "OS_CWD", str(tmp_path))
+    nested = os.path.join("org1", "net1")
+    path = api.get_filepath(nested, "appliances", ".json")
+    assert path.startswith(str(tmp_path))
+    assert os.path.exists(os.path.dirname(path))
+
+
 def test_xlate_entry():
     policy_hash = {
         "objects": {"OBJ(1)": ["Host1", "10.0.0.1"]},
