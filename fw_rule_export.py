@@ -80,6 +80,36 @@ def sanitize_sheetname(name):
     return name[:31]
 
 
+def collect_appliance_rules(org_info, net_id, net_name):
+    """Gather appliance firewall rules for a network"""
+    sheetname = sanitize_sheetname(net_name)
+    print("Processing", net_name)
+    ruleset = ac.get_ruleset_l3(net_id)
+    process_ruleset(org_info, sheetname, ruleset)
+
+
+def collect_switch_acls(org_info, net_id, net_name):
+    """Gather switch ACLs for a network"""
+    sheetname = sanitize_sheetname(net_name + " Switch ACLs")
+    print("Processing switch ACLs for", net_name)
+    ruleset = ac.get_switch_acls(net_id)
+    process_ruleset(org_info, sheetname, ruleset)
+
+
+def collect_wireless_rules(org_info, net_id, net_name):
+    """Gather wireless firewall rules for each SSID in a network"""
+    ssids = ac.get_wireless_ssids(net_id)
+    for ssid in ssids:
+        num = ssid.get("number")
+        if num is None:
+            continue
+        ssid_name = ssid.get("name", f"SSID {num}")
+        sheetname = sanitize_sheetname(f"{net_name} {ssid_name}")
+        print("Processing", net_name, "SSID", ssid_name)
+        ruleset = ac.get_wireless_ruleset(net_id, num)
+        process_ruleset(org_info, sheetname, ruleset)
+
+
 def main():
     global file_prefix, net_dict
     start_time = time.time()
@@ -109,14 +139,12 @@ def main():
         net_name = net_dict[net]["name"]
         net_type = net_dict[net]["type"]
 
-        # For switch or wireless only networks
-        if "appliance" not in net_type:
-            continue
-
-        sheetname = sanitize_sheetname(net_name)
-        print("Processing", net_name)
-        ruleset = ac.get_ruleset_l3(net)
-        process_ruleset(org_info, sheetname, ruleset)
+        if "appliance" in net_type:
+            collect_appliance_rules(org_info, net, net_name)
+        if "switch" in net_type:
+            collect_switch_acls(org_info, net, net_name)
+        if "wireless" in net_type:
+            collect_wireless_rules(org_info, net, net_name)
 
     # Collect and process VPN Rules
     new_url = VPN_URL.replace("organizationId", org_info[1])
