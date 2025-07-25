@@ -35,3 +35,30 @@ def test_xlate_entry():
     result = api.xlate_entry(field, policy_hash)
     assert result == ["Host1", "Group1", "10.0.0.0/24"]
 
+
+def test_get_switch_acls(monkeypatch):
+    called = {}
+
+    def fake_get(url):
+        called["url"] = url
+        return {}
+
+    monkeypatch.setattr(api, "get_api", fake_get)
+    api.get_switch_acls("123")
+    assert called["url"] == api.BASE_URL + "/networks/123/switch/accessControlLists"
+
+
+def test_get_wireless_ruleset(monkeypatch):
+    called = {}
+
+    def fake_get(url):
+        called["url"] = url
+        return {}
+
+    monkeypatch.setattr(api, "get_api", fake_get)
+    api.get_wireless_ruleset("789", 5)
+    assert (
+        called["url"]
+        == api.BASE_URL + "/networks/789/wireless/ssids/5/firewall/l3FirewallRules"
+    )
+

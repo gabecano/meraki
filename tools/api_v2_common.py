@@ -6,6 +6,9 @@ OS_CWD = os.getcwd()
 CFG_CSV = "config_sections.csv"
 BASE_URL = "https://api.meraki.com/api/v1"
 L3_URL = "/networks/networkId/appliance/firewall/l3FirewallRules"
+SWITCH_ACL_URL = "/networks/networkId/switch/accessControlLists"
+WIRELESS_SSID_URL = "/networks/networkId/wireless/ssids"
+WIRELESS_L3_URL = "/networks/networkId/wireless/ssids/number/firewall/l3FirewallRules"
 OBJ_URL = "/organizations/orgId/policyObjects"
 GRP_URL = "/organizations/orgId/policyObjects/groups"
 ORG_URL = BASE_URL + "/organizations"
@@ -124,6 +127,26 @@ def get_ruleset_l3(NET_ID):
     new_url = L3_URL.replace("networkId", NET_ID)
     ruleset = get_api(BASE_URL + new_url)
     return ruleset
+
+
+def get_switch_acls(NET_ID):
+    """Return switch access control lists for a network"""
+    new_url = SWITCH_ACL_URL.replace("networkId", NET_ID)
+    return get_api(BASE_URL + new_url)
+
+
+def get_wireless_ssids(NET_ID):
+    """Return all SSIDs for a wireless network"""
+    new_url = WIRELESS_SSID_URL.replace("networkId", NET_ID)
+    return get_api(BASE_URL + new_url)
+
+
+def get_wireless_ruleset(NET_ID, SSID):
+    """Return the L3 firewall ruleset for a specific SSID"""
+    new_url = (
+        WIRELESS_L3_URL.replace("networkId", NET_ID).replace("number", str(SSID))
+    )
+    return get_api(BASE_URL + new_url)
 
 
 def post_api(URL, PAYLOAD=None):
