@@ -1,13 +1,18 @@
-# Login to API and collect information about firewall rules
-# Translate entries from JSON objects and IDs to human friendly excel sheet
-# Output rules for each network to a separte excel sheet
-# Currently does not collect Layer 7 rules
+"""
+Login to API and collect information about firewall rules.
+Translate entries from JSON objects and IDs to a human-friendly Excel sheet.
+Output rules for each network to a separate Excel sheet.
+Currently does not collect Layer 7 rules.
+"""
+
 from tools import api_v2_common as ac
 from tools import excelhelper
+import copy
 import os
+import re
 import time
 
-VERSION = 1.2
+VERSION = "1.9"
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
@@ -21,14 +26,15 @@ my_orgs = ac.get_api(ac.ORG_URL)
 org_info = ac.select_org(my_orgs)
 
 filename = time.strftime("%Y%m%d_%H%M%S")
-folder_path = os.path.join(OS_CWD, "rulesets", org_info[0])
+org_folder = str(org_info[0]) if org_info[0] is not None else "unknown_org"
+folder_path = os.path.join(OS_CWD, "rulesets", org_folder)
 
 # Create the folder structure if needed
 if not os.path.exists(folder_path):
     os.makedirs(folder_path)
 
-# Define the file path for the Excel file
-file_path = os.path.join(folder_path, filename)
+# Define the file prefix for the Excel file (.xlsx added later)
+file_prefix = os.path.join(folder_path, filename)
 
 # Collect network information from the production organization
 net_info = ac.get_org_nets(org_info)
@@ -47,31 +53,50 @@ def process_ruleset(org_info, sheetname, ruleset):
     Returns:
         None
     """
-    hr_ruleset = ac.xlate_ruleset(ruleset, org_info)
+
+    hr_ruleset = ac.xlate_ruleset(copy.deepcopy(ruleset), org_info)
     # Write the header row to the Excel sheet
     index = 1
     header = [
         "Rule Name",
         "Action",
         "Protocol",
-        "Src Port",
         "Source",
-        "Dst Port",
+        "Src Port",
         "Dest",
+        "Dst Port",
         "Syslog",
     ]
-    excelhelper.write_row(header, sheetname, file_path, index)
+    excelhelper.write_row(header, sheetname, file_prefix, index)
     index = 2
     for entry in hr_ruleset["rules"]:
         row = []
-        for x in entry.values():
-            if isinstance(x, list):
-                cell = ",".join(x)
-                row.append(cell)
-            else:
-                row.append(x)
-        excelhelper.write_row(row, sheetname, file_path, index)
+        row.append(entry["comment"])
+        row.append(entry["policy"])
+        row.append(entry["protocol"])
+        row.append(list_expand(entry["srcCidr"]))
+        row.append(entry["srcPort"])
+        row.append(list_expand(entry["destCidr"]))
+        row.append(entry["destPort"])
+        row.append(entry["syslogEnabled"])
+        excelhelper.write_row(row, sheetname, file_prefix, index)
         index += 1
+
+
+def list_expand(entry):
+    if isinstance(entry, list):
+        cell = ",".join(str(e) for e in entry)
+        return cell
+    else:
+        return entry
+        return entry
+
+
+def sanitize_sheetname(name):
+    # Remove invalid characters: : \ / ? * [ ]
+    name = re.sub(r"[:\\/?*\[\]]", "_", name)
+    # Limit to 31 characters (Excel sheet name limit)
+    return name[:31]
 
 
 # Process each network in the org
@@ -83,7 +108,7 @@ for net in net_dict:
     if "appliance" not in net_type:
         continue
 
-    sheetname = net_name
+    sheetname = sanitize_sheetname(net_name)
     print("Processing", net_name)
     ruleset = ac.get_ruleset_l3(net)
     process_ruleset(org_info, sheetname, ruleset)
@@ -100,21 +125,21 @@ policy_hash = ac.build_obj_hash(org_info)
 index = 1
 sheet = "Policy Objects"
 header = ["Object ID", "Name", "Value"]
-excelhelper.write_row(header, sheet, file_path, index)
+excelhelper.write_row(header, sheet, file_prefix, index)
 obj_hash = policy_hash["objects"]
 index += 1
 
 # Write each object to the Excel sheet
 for obj in obj_hash:
     row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
-    excelhelper.write_row(row, sheet, file_path, index)
+    excelhelper.write_row(row, sheet, file_prefix, index)
     index += 1
 
 # Output Group Hash
 index = 1
 sheet = "Policy Groups"
 header = ["Group ID", "Name", "Value"]
-excelhelper.write_row(header, sheet, file_path, index)
+excelhelper.write_row(header, sheet, file_prefix, index)
 grp_hash = policy_hash["groups"]
 index += 1
 
@@ -122,18 +147,18 @@ index += 1
 for grp in grp_hash:
     obj_ids = grp_hash[grp][1]
     hr_objs = []
-    for id in obj_ids:
-        id = "OBJ(" + id + ")"
+    for obj_id in obj_ids:
+        obj_key = "OBJ(" + obj_id + ")"
         try:
             # 0 for Name, 1 for cidr
-            hr_objs.append(obj_hash[id][0])
+            hr_objs.append(obj_hash[obj_key][0])
         except KeyError:
-            hr_objs.append(id)
-    cell = ",".join(hr_objs)
+            hr_objs.append(obj_key)
+    cell = ",".join(str(obj) for obj in hr_objs)
     row = [grp, grp_hash[grp][0], cell]
-    excelhelper.write_row(row, sheet, file_path, index)
+    excelhelper.write_row(row, sheet, file_prefix, index)
     index += 1
 
 elapsed_time = time.time() - start_time
 print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-print("Create file", file_path)
+print("Create file", file_prefix + ".xlsx")
