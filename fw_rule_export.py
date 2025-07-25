@@ -18,27 +18,9 @@ OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
 VPN_URL = "/organizations/organizationId/appliance/vpn/vpnFirewallRules"
 
-start_time = time.time()
-print("Script Version", VERSION)
-
-# Collect network information from orgs
-my_orgs = ac.get_api(ac.ORG_URL)
-org_info = ac.select_org(my_orgs)
-
-filename = time.strftime("%Y%m%d_%H%M%S")
-org_folder = str(org_info[0]) if org_info[0] is not None else "unknown_org"
-folder_path = os.path.join(OS_CWD, "rulesets", org_folder)
-
-# Create the folder structure if needed
-if not os.path.exists(folder_path):
-    os.makedirs(folder_path)
-
-# Define the file prefix for the Excel file (.xlsx added later)
-file_prefix = os.path.join(folder_path, filename)
-
-# Collect network information from the production organization
-net_info = ac.get_org_nets(org_info)
-net_dict = ac.build_net_dict(net_info)
+# Globals populated at runtime
+file_prefix = ""
+net_dict = {}
 
 
 def process_ruleset(org_info, sheetname, ruleset):
@@ -89,7 +71,6 @@ def list_expand(entry):
         return cell
     else:
         return entry
-        return entry
 
 
 def sanitize_sheetname(name):
@@ -99,66 +80,94 @@ def sanitize_sheetname(name):
     return name[:31]
 
 
-# Process each network in the org
-for net in net_dict:
-    net_name = net_dict[net]["name"]
-    net_type = net_dict[net]["type"]
+def main():
+    global file_prefix, net_dict
+    start_time = time.time()
+    print("Script Version", VERSION)
 
-    # For switch or wireless only networks
-    if "appliance" not in net_type:
-        continue
+    # Collect network information from orgs
+    my_orgs = ac.get_api(ac.ORG_URL)
+    org_info = ac.select_org(my_orgs)
 
-    sheetname = sanitize_sheetname(net_name)
-    print("Processing", net_name)
-    ruleset = ac.get_ruleset_l3(net)
-    process_ruleset(org_info, sheetname, ruleset)
+    filename = time.strftime("%Y%m%d_%H%M%S")
+    org_folder = str(org_info[0]) if org_info[0] is not None else "unknown_org"
+    folder_path = os.path.join(OS_CWD, "rulesets", org_folder)
 
-# Collect and process VPN Rules
-new_url = VPN_URL.replace("organizationId", org_info[1])
-vpn_ruleset = ac.get_api(BASE_URL + new_url)
-process_ruleset(org_info, "VPN Rules", vpn_ruleset)
+    # Create the folder structure if needed
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
 
-# Start collecting policy object and group info
-policy_hash = ac.build_obj_hash(org_info)
+    # Define the file prefix for the Excel file (.xlsx added later)
+    file_prefix = os.path.join(folder_path, filename)
 
-# Output Object Hash
-index = 1
-sheet = "Policy Objects"
-header = ["Object ID", "Name", "Value"]
-excelhelper.write_row(header, sheet, file_prefix, index)
-obj_hash = policy_hash["objects"]
-index += 1
+    # Collect network information from the production organization
+    net_info = ac.get_org_nets(org_info)
+    net_dict = ac.build_net_dict(net_info)
 
-# Write each object to the Excel sheet
-for obj in obj_hash:
-    row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
-    excelhelper.write_row(row, sheet, file_prefix, index)
+    # Process each network in the org
+    for net in net_dict:
+        net_name = net_dict[net]["name"]
+        net_type = net_dict[net]["type"]
+
+        # For switch or wireless only networks
+        if "appliance" not in net_type:
+            continue
+
+        sheetname = sanitize_sheetname(net_name)
+        print("Processing", net_name)
+        ruleset = ac.get_ruleset_l3(net)
+        process_ruleset(org_info, sheetname, ruleset)
+
+    # Collect and process VPN Rules
+    new_url = VPN_URL.replace("organizationId", org_info[1])
+    vpn_ruleset = ac.get_api(BASE_URL + new_url)
+    process_ruleset(org_info, "VPN Rules", vpn_ruleset)
+
+    # Start collecting policy object and group info
+    policy_hash = ac.build_obj_hash(org_info)
+
+    # Output Object Hash
+    index = 1
+    sheet = "Policy Objects"
+    header = ["Object ID", "Name", "Value"]
+    excelhelper.write_row(header, sheet, file_prefix, index)
+    obj_hash = policy_hash["objects"]
     index += 1
 
-# Output Group Hash
-index = 1
-sheet = "Policy Groups"
-header = ["Group ID", "Name", "Value"]
-excelhelper.write_row(header, sheet, file_prefix, index)
-grp_hash = policy_hash["groups"]
-index += 1
+    # Write each object to the Excel sheet
+    for obj in obj_hash:
+        row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
+        excelhelper.write_row(row, sheet, file_prefix, index)
+        index += 1
 
-# Write each group to the Excel sheet
-for grp in grp_hash:
-    obj_ids = grp_hash[grp][1]
-    hr_objs = []
-    for obj_id in obj_ids:
-        obj_key = "OBJ(" + obj_id + ")"
-        try:
-            # 0 for Name, 1 for cidr
-            hr_objs.append(obj_hash[obj_key][0])
-        except KeyError:
-            hr_objs.append(obj_key)
-    cell = ",".join(str(obj) for obj in hr_objs)
-    row = [grp, grp_hash[grp][0], cell]
-    excelhelper.write_row(row, sheet, file_prefix, index)
+    # Output Group Hash
+    index = 1
+    sheet = "Policy Groups"
+    header = ["Group ID", "Name", "Value"]
+    excelhelper.write_row(header, sheet, file_prefix, index)
+    grp_hash = policy_hash["groups"]
     index += 1
 
-elapsed_time = time.time() - start_time
-print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-print("Create file", file_prefix + ".xlsx")
+    # Write each group to the Excel sheet
+    for grp in grp_hash:
+        obj_ids = grp_hash[grp][1]
+        hr_objs = []
+        for obj_id in obj_ids:
+            obj_key = "OBJ(" + obj_id + ")"
+            try:
+                # 0 for Name, 1 for cidr
+                hr_objs.append(obj_hash[obj_key][0])
+            except KeyError:
+                hr_objs.append(obj_key)
+        cell = ",".join(str(obj) for obj in hr_objs)
+        row = [grp, grp_hash[grp][0], cell]
+        excelhelper.write_row(row, sheet, file_prefix, index)
+        index += 1
+
+    elapsed_time = time.time() - start_time
+    print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
+    print("Create file", file_prefix + ".xlsx")
+
+
+if __name__ == "__main__":
+    main()
