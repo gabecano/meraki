@@ -122,6 +122,39 @@ def process_acls(sheetname, acl_set):
         index += 1
 
 
+def process_wireless_ruleset(org_info, sheetname, ruleset):
+    """Write wireless firewall rules to an Excel sheet"""
+
+    hr_ruleset = ac.xlate_wireless_ruleset(copy.deepcopy(ruleset), org_info)
+    index = 1
+    header = [
+        "Rule Name",
+        "Action",
+        "Protocol",
+        "Source",
+        "Src Port",
+        "Dest",
+        "Dst Port",
+        "Syslog",
+    ]
+    excelhelper.write_row(header, sheetname, file_prefix, index)
+    index = 2
+
+    for entry in hr_ruleset.get("rules", []):
+        row = [
+            entry.get("comment"),
+            entry.get("policy"),
+            entry.get("protocol"),
+            list_expand(entry.get("srcCidr")),
+            entry.get("srcPort") or entry.get("srcPorts"),
+            list_expand(entry.get("destCidr")),
+            entry.get("destPort") or entry.get("destPorts"),
+            entry.get("syslogEnabled"),
+        ]
+        excelhelper.write_row(row, sheetname, file_prefix, index)
+        index += 1
+
+
 def collect_switch_acls(org_info, net_id, net_name):
     """Gather switch ACLs for a network"""
     sheetname = sanitize_sheetname(net_name + " Switch ACLs")
@@ -141,7 +174,7 @@ def collect_wireless_rules(org_info, net_id, net_name):
         sheetname = sanitize_sheetname(f"{net_name} {ssid_name}")
         print("Processing", net_name, "SSID", ssid_name)
         ruleset = ac.get_wireless_ruleset(net_id, num)
-        process_ruleset(org_info, sheetname, ruleset)
+        process_wireless_ruleset(org_info, sheetname, ruleset)
 
 
 def main():

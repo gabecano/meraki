@@ -257,4 +257,40 @@ def xlate_ruleset(RULESET, ORG_INFO):
     return new_ruleset
 
 
+def xlate_wireless_ruleset(RULESET, ORG_INFO):
+    """Translate SSID firewall rules for human readability.
+
+    Wireless rules may use plural keys like ``srcCidrs`` or ``destCidrs``
+    that contain lists of objects or CIDRs.  This helper normalizes those
+    fields, performs policy object translation and returns a structure
+    compatible with :func:`process_ruleset`.
+    """
+    policy_hash = build_obj_hash(ORG_INFO)
+    new_ruleset = {"rules": []}
+
+    for entry in RULESET.get("rules", []):
+        src_raw = entry.get("srcCidr") or entry.get("srcCidrs", "")
+        dst_raw = entry.get("destCidr") or entry.get("destCidrs", "")
+
+        src_list = []
+        if isinstance(src_raw, list):
+            for item in src_raw:
+                src_list.extend(str(item).split(","))
+        else:
+            src_list = str(src_raw).split(",") if src_raw else []
+
+        dst_list = []
+        if isinstance(dst_raw, list):
+            for item in dst_raw:
+                dst_list.extend(str(item).split(","))
+        else:
+            dst_list = str(dst_raw).split(",") if dst_raw else []
+
+        entry["srcCidr"] = xlate_entry(src_list, policy_hash)
+        entry["destCidr"] = xlate_entry(dst_list, policy_hash)
+        new_ruleset["rules"].append(entry)
+
+    return new_ruleset
+
+
 OS_API_KEY = get_api_key()

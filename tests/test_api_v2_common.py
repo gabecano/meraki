@@ -62,3 +62,31 @@ def test_get_wireless_ruleset(monkeypatch):
         == api.BASE_URL + "/networks/789/wireless/ssids/5/firewall/l3FirewallRules"
     )
 
+
+def test_xlate_wireless_ruleset(monkeypatch):
+    ruleset = {
+        "rules": [
+            {
+                "comment": "Rule",
+                "policy": "allow",
+                "protocol": "tcp",
+                "srcCidrs": ["OBJ(1)", "10.0.0.0/24"],
+                "srcPort": "any",
+                "destCidrs": ["GRP(1)", "192.168.1.0/24"],
+                "destPort": "80",
+                "syslogEnabled": False,
+            }
+        ]
+    }
+
+    policy = {
+        "objects": {"OBJ(1)": ["Host1", "10.0.0.1"]},
+        "groups": {"GRP(1)": ["Group1", ["OBJ(1)"]]},
+    }
+
+    monkeypatch.setattr(api, "build_obj_hash", lambda x: policy)
+    result = api.xlate_wireless_ruleset(ruleset, ("Org", "1"))
+    rule = result["rules"][0]
+    assert rule["srcCidr"] == ["Host1", "10.0.0.0/24"]
+    assert rule["destCidr"] == ["Group1", "192.168.1.0/24"]
+
