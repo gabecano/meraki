@@ -100,3 +100,10 @@ def test_collect_wireless_rules_skips_disabled(monkeypatch):
     assert called_rulesets == [1]
     assert called_process == ["Net Enabled"]
 
+
+def test_get_ruleset_folder_creates(tmp_path, monkeypatch):
+    monkeypatch.setattr(fw, "OS_CWD", str(tmp_path))
+    folder = fw.get_ruleset_folder("Org")
+    assert folder == os.path.join(str(tmp_path), "Org", "rulesets")
+    assert os.path.isdir(folder)
+

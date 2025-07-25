@@ -23,6 +23,23 @@ file_prefix = ""
 net_dict = {}
 
 
+def get_ruleset_folder(org_name):
+    """Return path to the ruleset folder for *org_name*.
+
+    The directory is created if it does not already exist.  If ``org_name`` is
+    falsy, ``"unknown_org"`` is used instead.
+    """
+    if not org_name:
+        org_name = "unknown_org"
+
+    folder_path = os.path.join(OS_CWD, org_name, "rulesets")
+
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    return folder_path
+
+
 def process_ruleset(org_info, sheetname, ruleset):
     """
     Processes a ruleset and writes it to an Excel sheet.
@@ -189,12 +206,7 @@ def main():
     org_info = ac.select_org(my_orgs)
 
     filename = time.strftime("%Y%m%d_%H%M%S")
-    org_folder = str(org_info[0]) if org_info[0] is not None else "unknown_org"
-    folder_path = os.path.join(OS_CWD, "rulesets", org_folder)
-
-    # Create the folder structure if needed
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
+    folder_path = get_ruleset_folder(org_info[0])
 
     # Define the file prefix for the Excel file (.xlsx added later)
     file_prefix = os.path.join(folder_path, filename)
