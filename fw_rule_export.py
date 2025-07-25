@@ -82,8 +82,8 @@ def sanitize_sheetname(name):
 
 def collect_appliance_rules(org_info, net_id, net_name):
     """Gather appliance firewall rules for a network"""
-    sheetname = sanitize_sheetname(net_name)
-    print("Processing", net_name)
+    sheetname = sanitize_sheetname(net_name) + " Layer 3 Rules"
+    print("Processing", net_name, "Layer 3 Rules")
     ruleset = ac.get_ruleset_l3(net_id)
     process_ruleset(org_info, sheetname, ruleset)
 
@@ -158,7 +158,7 @@ def process_wireless_ruleset(org_info, sheetname, ruleset):
 def collect_switch_acls(org_info, net_id, net_name):
     """Gather switch ACLs for a network"""
     sheetname = sanitize_sheetname(net_name + " Switch ACLs")
-    print("Processing switch ACLs for", net_name)
+    print("Processing", net_name, "Switch ACLs")
     acl_set = ac.get_switch_acls(net_id)
     process_acls(sheetname, acl_set)
 
