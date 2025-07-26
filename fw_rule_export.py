@@ -12,7 +12,7 @@ import os
 import re
 import time
 
-VERSION = "1.9"
+VERSION = "2.0"
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
