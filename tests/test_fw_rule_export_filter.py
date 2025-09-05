@@ -48,11 +48,10 @@ def test_filter_collected_rules(monkeypatch, tmp_path):
     exported = {}
 
     def fake_export(rules, objects, groups, output=None):
-        exported["rules"] = rules
-        exported["output"] = output
+        exported["called"] = True
 
     monkeypatch.setattr(fw, "export_results", fake_export)
     matched, objs, grps = fw.filter_collected_rules(policy_hash, str(terms))
 
     assert len(matched) == 1
-    assert exported["rules"][0]["srcCidr"] == "10.0.0.0/24"
+    assert "called" not in exported

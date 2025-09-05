@@ -28,6 +28,9 @@ net_dict = {}
 # Collected firewall rules for optional filtering
 ALL_RULES = []
 
+# When True, skip immediate Excel output and write only filtered results
+FILTER_MODE = False
+
 
 def build_arg_parser() -> argparse.ArgumentParser:
     """Return an argument parser for the command-line interface."""
@@ -40,10 +43,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--output",
-        help=(
-            "Write filtered results to a file (.json or .csv). "
-            "Defaults to stdout"
-        ),
+        help="Write filtered results to a file (.json or .csv). Defaults to stdout",  # noqa: E501
     )
     parser.add_argument(
         "--networks",
@@ -53,9 +53,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--rule-types",
         nargs="*",
-        help=(
-            "Optional rule types (e.g. appliance, switch, wireless) to include"
-        ),
+        help="Optional rule types (e.g. appliance, switch, wireless) to include",  # noqa: E501
     )
     return parser
 
@@ -145,7 +143,8 @@ def collect_appliance_rules(org_info, net_id, net_name):
         rule_copy.setdefault("network", net_name)
         rule_copy.setdefault("rule_type", "appliance")
         ALL_RULES.append(rule_copy)
-    process_ruleset(org_info, sheetname, ruleset)
+    if not FILTER_MODE:
+        process_ruleset(org_info, sheetname, ruleset)
 
 
 def process_acls(sheetname, acl_set):
@@ -226,7 +225,8 @@ def collect_switch_acls(org_info, net_id, net_name):
         rule_copy.setdefault("network", net_name)
         rule_copy.setdefault("rule_type", "switch")
         ALL_RULES.append(rule_copy)
-    process_acls(sheetname, acl_set)
+    if not FILTER_MODE:
+        process_acls(sheetname, acl_set)
 
 
 def collect_wireless_rules(org_info, net_id, net_name):
@@ -247,8 +247,10 @@ def collect_wireless_rules(org_info, net_id, net_name):
             rule_copy.setdefault("networkId", net_id)
             rule_copy.setdefault("network", net_name)
             rule_copy.setdefault("rule_type", "wireless")
+            rule_copy.setdefault("ssid", ssid_name)
             ALL_RULES.append(rule_copy)
-        process_wireless_ruleset(org_info, sheetname, ruleset)
+        if not FILTER_MODE:
+            process_wireless_ruleset(org_info, sheetname, ruleset)
 
 
 def filter_collected_rules(
@@ -269,7 +271,11 @@ def filter_collected_rules(
         for key, val in obj_hash.items()
     }
     groups = {
-        key: {"id": key[4:-1], "name": val[0], "objectIds": val[1]}
+        key: {
+            "id": key[4:-1],
+            "name": val[0],
+            "objectIds": [f"OBJ({obj})" for obj in val[1]],
+        }
         for key, val in grp_hash.items()
     }
 
@@ -282,13 +288,77 @@ def filter_collected_rules(
         networks=networks,
         rule_types=rule_types,
     )
-    export_results(matched, objs, grps, output)
+    if output:
+        export_results(matched, objs, grps, output)
     return matched, objs, grps
 
 
+def write_filtered_excel(org_info, matched_rules, objs, grps):
+    """Write filtered *matched_rules* and related objects/groups to Excel."""
+
+    # Group rules by network and type (and SSID for wireless)
+    grouped = {}
+    for rule in matched_rules:
+        net_id = rule.get("networkId")
+        rtype = rule.get("rule_type")
+        if rtype == "wireless":
+            key = (net_id, rtype, rule.get("ssid"))
+        else:
+            key = (net_id, rtype)
+        grouped.setdefault(key, []).append(rule)
+
+    for key, rules in grouped.items():
+        if len(key) == 3:
+            net_id, rtype, ssid_name = key
+        else:
+            net_id, rtype = key
+            ssid_name = None
+        net_name = net_dict.get(net_id, {}).get("name", str(net_id))
+        if rtype == "appliance":
+            sheet = sanitize_sheetname(net_name) + " Layer 3 Rules"
+            process_ruleset(org_info, sheet, {"rules": rules})
+        elif rtype == "switch":
+            sheet = sanitize_sheetname(net_name + " Switch ACLs")
+            process_acls(sheet, {"rules": rules})
+        elif rtype == "wireless":
+            sheet = sanitize_sheetname(f"{net_name} {ssid_name}")
+            process_wireless_ruleset(org_info, sheet, {"rules": rules})
+        elif rtype == "vpn":
+            sheet = "VPN Rules"
+            process_ruleset(org_info, sheet, {"rules": rules})
+
+    # Write filtered policy objects
+    index = 1
+    sheet = "Policy Objects"
+    header = ["Object ID", "Name", "Value"]
+    excelhelper.write_row(header, sheet, file_prefix, index)
+    index += 1
+    for obj_id, obj in objs.items():
+        row = [obj_id, obj.get("name"), obj.get("cidr")]
+        excelhelper.write_row(row, sheet, file_prefix, index)
+        index += 1
+
+    # Write filtered policy groups
+    index = 1
+    sheet = "Policy Groups"
+    header = ["Group ID", "Name", "Value"]
+    excelhelper.write_row(header, sheet, file_prefix, index)
+    index += 1
+    for grp_id, grp in grps.items():
+        hr_objs = []
+        for obj_id in grp.get("objectIds", []):
+            obj = objs.get(obj_id)
+            hr_objs.append(obj.get("name") if obj else obj_id)
+        cell = ",".join(str(o) for o in hr_objs)
+        row = [grp_id, grp.get("name"), cell]
+        excelhelper.write_row(row, sheet, file_prefix, index)
+        index += 1
+
+
 def main(argv=None):
-    global file_prefix, net_dict
+    global file_prefix, net_dict, FILTER_MODE
     args = build_arg_parser().parse_args(argv)
+    FILTER_MODE = bool(args.terms)
     start_time = time.time()
     print("Script Version", VERSION)
 
@@ -321,57 +391,66 @@ def main(argv=None):
     # Collect and process VPN Rules
     new_url = VPN_URL.replace("organizationId", org_info[1])
     vpn_ruleset = ac.get_api(BASE_URL + new_url)
-    process_ruleset(org_info, "VPN Rules", vpn_ruleset)
+    if FILTER_MODE:
+        for rule in vpn_ruleset.get("rules", []):
+            rule_copy = rule.copy()
+            rule_copy.setdefault("networkId", "vpn")
+            rule_copy.setdefault("network", "VPN")
+            rule_copy.setdefault("rule_type", "vpn")
+            ALL_RULES.append(rule_copy)
+    else:
+        process_ruleset(org_info, "VPN Rules", vpn_ruleset)
 
     # Start collecting policy object and group info
     policy_hash = ac.build_obj_hash(org_info)
 
-    # Output Object Hash
-    index = 1
-    sheet = "Policy Objects"
-    header = ["Object ID", "Name", "Value"]
-    excelhelper.write_row(header, sheet, file_prefix, index)
-    obj_hash = policy_hash["objects"]
-    index += 1
-
-    # Write each object to the Excel sheet
-    for obj in obj_hash:
-        row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
-        excelhelper.write_row(row, sheet, file_prefix, index)
-        index += 1
-
-    # Output Group Hash
-    index = 1
-    sheet = "Policy Groups"
-    header = ["Group ID", "Name", "Value"]
-    excelhelper.write_row(header, sheet, file_prefix, index)
-    grp_hash = policy_hash["groups"]
-    index += 1
-
-    # Write each group to the Excel sheet
-    for grp in grp_hash:
-        obj_ids = grp_hash[grp][1]
-        hr_objs = []
-        for obj_id in obj_ids:
-            obj_key = "OBJ(" + obj_id + ")"
-            try:
-                # 0 for Name, 1 for cidr
-                hr_objs.append(obj_hash[obj_key][0])
-            except KeyError:
-                hr_objs.append(obj_key)
-        cell = ",".join(str(obj) for obj in hr_objs)
-        row = [grp, grp_hash[grp][0], cell]
-        excelhelper.write_row(row, sheet, file_prefix, index)
-        index += 1
-
-    if args.terms:
-        filter_collected_rules(
+    if FILTER_MODE:
+        matched, objs, grps = filter_collected_rules(
             policy_hash,
             args.terms,
             networks=args.networks,
             rule_types=args.rule_types,
             output=args.output,
         )
+        write_filtered_excel(org_info, matched, objs, grps)
+    else:
+        # Output Object Hash
+        index = 1
+        sheet = "Policy Objects"
+        header = ["Object ID", "Name", "Value"]
+        excelhelper.write_row(header, sheet, file_prefix, index)
+        obj_hash = policy_hash["objects"]
+        index += 1
+
+        # Write each object to the Excel sheet
+        for obj in obj_hash:
+            row = [obj, obj_hash[obj][0], obj_hash[obj][1]]
+            excelhelper.write_row(row, sheet, file_prefix, index)
+            index += 1
+
+        # Output Group Hash
+        index = 1
+        sheet = "Policy Groups"
+        header = ["Group ID", "Name", "Value"]
+        excelhelper.write_row(header, sheet, file_prefix, index)
+        grp_hash = policy_hash["groups"]
+        index += 1
+
+        # Write each group to the Excel sheet
+        for grp in grp_hash:
+            obj_ids = grp_hash[grp][1]
+            hr_objs = []
+            for obj_id in obj_ids:
+                obj_key = "OBJ(" + obj_id + ")"
+                try:
+                    # 0 for Name, 1 for cidr
+                    hr_objs.append(obj_hash[obj_key][0])
+                except KeyError:
+                    hr_objs.append(obj_key)
+            cell = ",".join(str(obj) for obj in hr_objs)
+            row = [grp, grp_hash[grp][0], cell]
+            excelhelper.write_row(row, sheet, file_prefix, index)
+            index += 1
 
     elapsed_time = time.time() - start_time
     print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
