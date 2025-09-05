@@ -5,12 +5,15 @@ Output rules for each network to a separate Excel sheet.
 Currently does not collect Layer 7 rules.
 """
 
-from tools import api_v2_common as ac
-from tools import excelhelper
+import argparse
 import copy
 import os
 import re
 import time
+
+from tools import api_v2_common as ac
+from tools import excelhelper
+from fw_filter import export_results, filter_ruleset, load_terms_file
 
 VERSION = "2.0"
 OS_API_KEY = ac.OS_API_KEY
@@ -21,6 +24,40 @@ VPN_URL = "/organizations/organizationId/appliance/vpn/vpnFirewallRules"
 # Globals populated at runtime
 file_prefix = ""
 net_dict = {}
+
+# Collected firewall rules for optional filtering
+ALL_RULES = []
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Return an argument parser for the command-line interface."""
+
+    parser = argparse.ArgumentParser(
+        description="Export Meraki firewall rules and optionally filter them",
+    )
+    parser.add_argument(
+        "--terms", help="Path to search terms file used for filtering rules"
+    )
+    parser.add_argument(
+        "--output",
+        help=(
+            "Write filtered results to a file (.json or .csv). "
+            "Defaults to stdout"
+        ),
+    )
+    parser.add_argument(
+        "--networks",
+        nargs="*",
+        help="Optional list of network IDs to scope before filtering",
+    )
+    parser.add_argument(
+        "--rule-types",
+        nargs="*",
+        help=(
+            "Optional rule types (e.g. appliance, switch, wireless) to include"
+        ),
+    )
+    return parser
 
 
 def get_ruleset_folder(org_name):
@@ -102,6 +139,12 @@ def collect_appliance_rules(org_info, net_id, net_name):
     sheetname = sanitize_sheetname(net_name) + " Layer 3 Rules"
     print("Processing", net_name, "Layer 3 Rules")
     ruleset = ac.get_ruleset_l3(net_id)
+    for rule in ruleset.get("rules", []):
+        rule_copy = rule.copy()
+        rule_copy.setdefault("networkId", net_id)
+        rule_copy.setdefault("network", net_name)
+        rule_copy.setdefault("rule_type", "appliance")
+        ALL_RULES.append(rule_copy)
     process_ruleset(org_info, sheetname, ruleset)
 
 
@@ -177,6 +220,12 @@ def collect_switch_acls(org_info, net_id, net_name):
     sheetname = sanitize_sheetname(net_name + " Switch ACLs")
     print("Processing", net_name, "Switch ACLs")
     acl_set = ac.get_switch_acls(net_id)
+    for rule in acl_set.get("rules", []):
+        rule_copy = rule.copy()
+        rule_copy.setdefault("networkId", net_id)
+        rule_copy.setdefault("network", net_name)
+        rule_copy.setdefault("rule_type", "switch")
+        ALL_RULES.append(rule_copy)
     process_acls(sheetname, acl_set)
 
 
@@ -193,11 +242,53 @@ def collect_wireless_rules(org_info, net_id, net_name):
         sheetname = sanitize_sheetname(f"{net_name} {ssid_name}")
         print("Processing", net_name, "SSID", ssid_name)
         ruleset = ac.get_wireless_ruleset(net_id, num)
+        for rule in ruleset.get("rules", []):
+            rule_copy = rule.copy()
+            rule_copy.setdefault("networkId", net_id)
+            rule_copy.setdefault("network", net_name)
+            rule_copy.setdefault("rule_type", "wireless")
+            ALL_RULES.append(rule_copy)
         process_wireless_ruleset(org_info, sheetname, ruleset)
 
 
-def main():
+def filter_collected_rules(
+    policy_hash,
+    terms_file: str,
+    networks=None,
+    rule_types=None,
+    output: str | None = None,
+):
+    """Filter the collected firewall rules and export the results."""
+
+    ip_terms, str_terms = load_terms_file(terms_file)
+    obj_hash = policy_hash.get("objects", {})
+    grp_hash = policy_hash.get("groups", {})
+
+    objects = {
+        key: {"id": key[4:-1], "name": val[0], "cidr": val[1]}
+        for key, val in obj_hash.items()
+    }
+    groups = {
+        key: {"id": key[4:-1], "name": val[0], "objectIds": val[1]}
+        for key, val in grp_hash.items()
+    }
+
+    matched, objs, grps = filter_ruleset(
+        ALL_RULES,
+        objects,
+        groups,
+        ip_terms,
+        str_terms,
+        networks=networks,
+        rule_types=rule_types,
+    )
+    export_results(matched, objs, grps, output)
+    return matched, objs, grps
+
+
+def main(argv=None):
     global file_prefix, net_dict
+    args = build_arg_parser().parse_args(argv)
     start_time = time.time()
     print("Script Version", VERSION)
 
@@ -272,6 +363,15 @@ def main():
         row = [grp, grp_hash[grp][0], cell]
         excelhelper.write_row(row, sheet, file_prefix, index)
         index += 1
+
+    if args.terms:
+        filter_collected_rules(
+            policy_hash,
+            args.terms,
+            networks=args.networks,
+            rule_types=args.rule_types,
+            output=args.output,
+        )
 
     elapsed_time = time.time() - start_time
     print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")

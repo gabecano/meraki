@@ -52,6 +52,28 @@ Make sure to **keep this key private** and never commit it to version control.
    python backup_cfg.py
    ```
 
+## Filtering Firewall Rules
+
+The `fw_rule_export.py` script can collect firewall rules for all networks in an
+organization and write them to an Excel workbook.  It now supports optional
+filtering using the helpers from `fw_filter.py`.
+
+Provide a file of search terms with one IP address/network or substring per
+line and pass it via the `--terms` argument.  Matching rules along with any
+referenced policy objects and groups will be exported to JSON on stdout or to a
+file when `--output` is specified.  Use `--networks` or `--rule-types` to scope
+the rules before matching.
+
+Example:
+
+```bash
+python fw_rule_export.py \
+    --terms search_terms.txt \
+    --output results.json \
+    --networks N_123 N_456 \
+    --rule-types appliance wireless
+```
+
 ## Running Tests
 
 Execute the unit tests with:
