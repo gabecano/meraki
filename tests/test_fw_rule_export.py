@@ -1,9 +1,12 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(
+    0,
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+)
 
-import fw_rule_export as fw
+import fw_rule_export as fw  # noqa: E402
 
 
 def test_process_acls(monkeypatch):
@@ -107,3 +110,24 @@ def test_get_ruleset_folder_creates(tmp_path, monkeypatch):
     assert folder == os.path.join(str(tmp_path), "Org", "rulesets")
     assert os.path.isdir(folder)
 
+
+def test_filter_collected_rules_resolves_groups(tmp_path, monkeypatch):
+    terms = tmp_path / "terms.txt"
+    terms.write_text("10.0.0.5\n")
+    rules = [
+        {
+            "networkId": "N1",
+            "rule_type": "appliance",
+            "srcCidr": "GRP(1)",
+            "destCidr": "any",
+        }
+    ]
+    monkeypatch.setattr(fw, "ALL_RULES", rules)
+    policy_hash = {
+        "objects": {"OBJ(1)": ["obj1", "10.0.0.0/24"]},
+        "groups": {"GRP(1)": ["grp1", ["1"]]},
+    }
+    matched, objs, grps = fw.filter_collected_rules(policy_hash, str(terms))
+    assert len(matched) == 1
+    assert "OBJ(1)" in objs
+    assert grps["GRP(1)"]["objectIds"] == ["OBJ(1)"]
