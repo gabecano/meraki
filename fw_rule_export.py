@@ -13,7 +13,7 @@ import time
 
 from tools import api_v2_common as ac
 from tools import excelhelper
-from fw_filter import export_results, filter_ruleset, load_terms_file
+from tools.fw_filter import export_results, filter_ruleset, load_terms_file
 
 VERSION = "2.0"
 OS_API_KEY = ac.OS_API_KEY

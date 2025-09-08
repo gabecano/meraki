@@ -1,7 +1,7 @@
 from ipaddress import ip_network
 import pytest
 
-from fw_filter import load_terms_file, filter_ruleset
+from tools.fw_filter import load_terms_file, filter_ruleset
 
 
 def test_load_terms_file_ipv4_and_string(tmp_path):
@@ -44,11 +44,21 @@ def test_filter_ruleset_ip_and_scope():
         "OBJ(2)": {"id": "OBJ(2)", "name": "beta", "cidr": "10.20.31.0/24"},
     }
     groups = {
-        "GRP(1)": {"id": "GRP(1)", "name": "g1", "objectIds": ["OBJ(1)", "OBJ(2)"]}
+        "GRP(1)": {
+            "id": "GRP(1)",
+            "name": "g1",
+            "objectIds": ["OBJ(1)", "OBJ(2)"],
+        }
     }
     ip_terms = [ip_network("10.20.30.0/24")]
     matched, objs, grps = filter_ruleset(
-        rules, objects, groups, ip_terms, [], networks=["N1"], rule_types=["Layer3"]
+        rules,
+        objects,
+        groups,
+        ip_terms,
+        [],
+        networks=["N1"],
+        rule_types=["Layer3"],
     )
     assert [r["id"] for r in matched] == [1]
     assert set(objs) == {"OBJ(1)"}
