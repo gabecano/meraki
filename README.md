@@ -56,7 +56,7 @@ Make sure to **keep this key private** and never commit it to version control.
 
 The `fw_rule_export.py` script can collect firewall rules for all networks in an
 organization and write them to an Excel workbook.  It now supports optional
-filtering using the helpers from `fw_filter.py`.
+filtering using the helpers from `tools/fw_filter.py`.
 
 Provide a file of search terms with one IP address/network or substring per
 line and pass it via the `--terms` argument.  Matching rules along with any
