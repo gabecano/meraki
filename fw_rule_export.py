@@ -372,6 +372,9 @@ def main(argv=None):
     # Define the file prefix for the Excel file (.xlsx added later)
     file_prefix = os.path.join(folder_path, filename)
 
+    if args.output and args.output.lower().endswith(".xlsx"):
+        file_prefix = os.path.splitext(args.output)[0]
+
     # Collect network information from the production organization
     net_info = ac.get_org_nets(org_info)
     net_dict = ac.build_net_dict(net_info)
@@ -405,12 +408,17 @@ def main(argv=None):
     policy_hash = ac.build_obj_hash(org_info)
 
     if FILTER_MODE:
+        export_path = (
+            None
+            if args.output and args.output.lower().endswith(".xlsx")
+            else args.output
+        )
         matched, objs, grps = filter_collected_rules(
             policy_hash,
             args.terms,
             networks=args.networks,
             rule_types=args.rule_types,
-            output=args.output,
+            output=export_path,
         )
         write_filtered_excel(org_info, matched, objs, grps)
     else:
