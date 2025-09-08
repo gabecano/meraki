@@ -15,7 +15,7 @@ from tools import api_v2_common as ac
 from tools import excelhelper
 from tools.fw_filter import export_results, filter_ruleset, load_terms_file
 
-VERSION = "2.0"
+VERSION = "2.1"
 OS_API_KEY = ac.OS_API_KEY
 OS_CWD = os.getcwd()
 BASE_URL = ac.BASE_URL
@@ -373,7 +373,7 @@ def main(argv=None):
     file_prefix = os.path.join(folder_path, filename)
 
     if args.output and args.output.lower().endswith(".xlsx"):
-        file_prefix = os.path.splitext(args.output)[0]
+        file_prefix = os.path.splitext(os.path.abspath(args.output))[0]
 
     # Collect network information from the production organization
     net_info = ac.get_org_nets(org_info)
@@ -462,7 +462,8 @@ def main(argv=None):
 
     elapsed_time = time.time() - start_time
     print("Script executed in", "{:.2f}".format(elapsed_time), "seconds")
-    print("Create file", file_prefix + ".xlsx")
+    file_path = os.path.abspath(file_prefix + ".xlsx")
+    print("Create file", file_path)
 
 
 if __name__ == "__main__":
