@@ -64,6 +64,10 @@ referenced policy objects and groups will be exported to JSON on stdout or to a
 file when `--output` is specified.  Use `--networks` or `--rule-types` to scope
 the rules before matching.
 
+If `--output` ends with `.json` or `.csv`, the filtered data is also written to
+that file.  Supplying a path ending in `.xlsx` overrides the timestamped
+default and saves the Excel workbook to the provided filename instead.
+
 Example:
 
 ```bash

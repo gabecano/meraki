@@ -55,3 +55,47 @@ def test_filter_collected_rules(monkeypatch, tmp_path):
 
     assert len(matched) == 1
     assert "called" not in exported
+
+
+def test_output_xlsx_uses_custom_name(monkeypatch, tmp_path):
+    terms = tmp_path / "terms.txt"
+    terms.write_text("")
+    out_file = tmp_path / "custom.xlsx"
+
+    monkeypatch.setattr(fw, "get_ruleset_folder", lambda org: str(tmp_path / "default"))
+
+    def fake_get_api(url):
+        if "vpnFirewallRules" in url:
+            return {"rules": []}
+        return []
+
+    monkeypatch.setattr(fw.ac, "get_api", fake_get_api)
+    monkeypatch.setattr(fw.ac, "select_org", lambda orgs: ("Org", "1"))
+    monkeypatch.setattr(fw.ac, "get_org_nets", lambda org_info: [])
+    monkeypatch.setattr(fw.ac, "build_net_dict", lambda nets: {})
+    monkeypatch.setattr(
+        fw.ac, "build_obj_hash", lambda org_info: {"objects": {}, "groups": {}}
+    )
+
+    captured = {}
+
+    def fake_filter(
+        policy_hash, terms_file, networks=None, rule_types=None, output=None
+    ):
+        captured["output"] = output
+        return [], {}, {}
+
+    monkeypatch.setattr(fw, "filter_collected_rules", fake_filter)
+
+    prefixes = []
+
+    def fake_write_row(row, sheet, prefix, index):
+        prefixes.append(prefix)
+
+    monkeypatch.setattr(fw.excelhelper, "write_row", fake_write_row)
+
+    fw.main(["--terms", str(terms), "--output", str(out_file)])
+
+    assert captured["output"] is None
+    assert prefixes
+    assert prefixes[0] == str(out_file.with_suffix(""))
