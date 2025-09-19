@@ -6,6 +6,53 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import backup_cfg
 
 
+def test_parse_serial_urls_filters_devices(monkeypatch):
+    net_id = "n1"
+    url_suffix = f"/networks/{net_id}/devices"
+    monkeypatch.setattr(backup_cfg, "net_dict", {net_id: {"type": ["appliance"]}})
+    monkeypatch.setattr(
+        backup_cfg,
+        "dev_url",
+        backup_cfg.BASE_URL + f"/networks/{net_id}/devices",
+        raising=False,
+    )
+
+    api_calls = []
+
+    def fake_get_api(url, payload=None):
+        if url == backup_cfg.dev_url:
+            return [
+                {
+                    "serial": "Q2XX-AAAA-AAAA",
+                    "name": "MX Appliance",
+                    "productType": "appliance",
+                },
+                {
+                    "serial": "Q2XX-BBBB-BBBB",
+                    "name": "MS Switch",
+                    "productType": "switch",
+                },
+            ]
+        api_calls.append(url)
+        return {}
+
+    monkeypatch.setattr(backup_cfg.ac, "get_api", fake_get_api)
+
+    url_list = [backup_cfg.BASE_URL + "/devices/serial/appliance/status"]
+    backup_cfg.parse_serial_urls(url_list, net_id, {"appliance"})
+
+    assert backup_cfg.net_dict[net_id][url_suffix] == [
+        {
+            "serial": "Q2XX-AAAA-AAAA",
+            "name": "MX Appliance",
+            "productType": "appliance",
+        }
+    ]
+    assert api_calls == [
+        backup_cfg.BASE_URL + "/devices/Q2XX-AAAA-AAAA/appliance/status"
+    ]
+
+
 def test_build_urls():
     table = [
         ["networks", "networkId", "devices"],
@@ -17,4 +64,3 @@ def test_build_urls():
         backup_cfg.BASE_URL + "/organizations/orgId/policyObjects",
     ]
     assert urls == expected
-

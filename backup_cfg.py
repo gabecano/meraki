@@ -61,7 +61,7 @@ def process_appliance(NET_ID, NET_NAME):
     Gather configuration on appliances in a network
     """
     parse_net_urls(appliance_urls, NET_ID)
-    parse_serial_urls(app_serial_url, NET_ID)
+    parse_serial_urls(app_serial_url, NET_ID, {"appliance"})
     vc_url = BASE_URL + "/networks/" + NET_ID + "/appliance/vlans/settings"
     vlan_status = ac.get_api(vc_url)
     if vlan_status["vlansEnabled"]:
@@ -86,7 +86,7 @@ def process_switch(NET_ID, NET_NAME):
     Gather configuration on switches in a network
     """
     parse_net_urls(switch_urls, NET_ID)
-    parse_serial_urls(sw_serial_url, NET_ID)
+    parse_serial_urls(sw_serial_url, NET_ID, {"switch"})
     file_path = ac.get_filepath(os.path.join(ORG_NAME, NET_NAME), "switches", ".json")
     write_reset_dict(NET_ID, NET_NAME, file_path)
 
@@ -133,7 +133,7 @@ def process_wireless(NET_ID, NET_NAME):
     """
     # Only non-SSID specific settings in call below
     parse_net_urls(wireless_urls, NET_ID)
-    parse_serial_urls(ap_serial_url, NET_ID)
+    parse_serial_urls(ap_serial_url, NET_ID, {"wireless"})
     process_ssids(NET_ID)
     file_path = ac.get_filepath(os.path.join(ORG_NAME, NET_NAME), "wireless", ".json")
     write_reset_dict(NET_ID, NET_NAME, file_path)
@@ -156,7 +156,7 @@ def parse_org_urls(URL_LIST, ORG_ID):
         process_org_url(new_url)
 
 
-def parse_serial_urls(URL_LIST, NET_ID):
+def parse_serial_urls(URL_LIST, NET_ID, allowed_product_types=None):
     """
     Accepts a URL list and serial number list
     Calls API against list of serial numbers for all URLs
@@ -166,8 +166,26 @@ def parse_serial_urls(URL_LIST, NET_ID):
     global dev_url
     serial_data = ac.get_api(dev_url)
     url_suffix = dev_url.removeprefix(BASE_URL)
-    net_dict[NET_ID][url_suffix] = serial_data
-    for ele in serial_data:
+
+    if allowed_product_types is None:
+        filtered_devices = serial_data
+    else:
+        if isinstance(allowed_product_types, str):
+            allowed_types = {allowed_product_types}
+        else:
+            allowed_types = set(allowed_product_types)
+        network_types = net_dict.get(NET_ID, {}).get("type", [])
+        single_type_network = len(network_types) == 1
+        filtered_devices = []
+        for ele in serial_data:
+            product_type = ele.get("productType")
+            if product_type in allowed_types:
+                filtered_devices.append(ele)
+            elif product_type is None and single_type_network:
+                filtered_devices.append(ele)
+
+    net_dict[NET_ID][url_suffix] = filtered_devices
+    for ele in filtered_devices:
         serial_nums.append(ele["serial"])
         print("\t", ele["name"])
     # This function is highly utilized and should be optimized
