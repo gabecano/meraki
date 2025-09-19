@@ -61,6 +61,29 @@ Make sure to **keep this key private** and never commit it to version control.
    python backup_cfg.py
    ```
 
+## Code Style and Automation
+
+Formatting and linting settings live in `pyproject.toml`.  The configuration pins
+Black to 88-character lines, targets Python 3.10, and limits automatic formatting
+to the main scripts plus the `tools/` and `tests/` packages.  Isort and Flake8
+read from the same file so import sorting and linting rules stay consistent
+across the project.
+
+Developers can enable the shared tooling with [pre-commit](https://pre-commit.com/):
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+The repository includes a `.pre-commit-config.yaml` that runs Black, Isort, and
+Flake8 using the centralized configuration.  Run the hooks manually before
+pushing changes with:
+
+```bash
+pre-commit run --all-files
+```
+
 ## Filtering Firewall Rules
 
 The `fw_rule_export.py` script can collect firewall rules for all networks in an

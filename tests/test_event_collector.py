@@ -14,4 +14,3 @@ def test_find_dev_user_found():
 def test_find_dev_user_none():
     db = {"alice": ["laptop"], "bob": ["phone"]}
     assert ec.find_dev_user(db, "router") is None
-

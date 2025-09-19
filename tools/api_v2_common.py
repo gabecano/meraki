@@ -1,6 +1,7 @@
 import os
-import requests
 import time
+
+import requests
 
 OS_CWD = os.getcwd()
 CFG_CSV = "config_sections.csv"
@@ -143,9 +144,7 @@ def get_wireless_ssids(NET_ID):
 
 def get_wireless_ruleset(NET_ID, SSID):
     """Return the L3 firewall ruleset for a specific SSID"""
-    new_url = (
-        WIRELESS_L3_URL.replace("networkId", NET_ID).replace("number", str(SSID))
-    )
+    new_url = WIRELESS_L3_URL.replace("networkId", NET_ID).replace("number", str(SSID))
     return get_api(BASE_URL + new_url)
 
 

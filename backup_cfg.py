@@ -1,7 +1,8 @@
-from tools import api_v2_common as ac
 import json
 import os
 import time
+
+from tools import api_v2_common as ac
 
 # new meraki backup script that leverages version 1 of the API
 VERSION = "4.1"
@@ -21,6 +22,7 @@ ap_serial_url = []
 ssid_urls = []
 net_dict = {}
 ORG_NAME = ""
+dev_url = ""
 
 
 def build_urls(TABLE):

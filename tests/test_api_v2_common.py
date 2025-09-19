@@ -1,6 +1,5 @@
 import os
 import sys
-import tempfile
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -97,4 +96,3 @@ def test_xlate_wireless_ruleset(monkeypatch):
     rule = result["rules"][0]
     assert rule["srcCidr"] == ["Host1", "10.0.0.0/24"]
     assert rule["destCidr"] == ["Group1", "192.168.1.0/24"]
-
