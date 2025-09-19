@@ -165,7 +165,6 @@ def parse_serial_urls(URL_LIST, NET_ID, allowed_product_types=None):
     Update data net_dict data structure
     """
     serial_nums = []
-    global dev_url
     serial_data = ac.get_api(dev_url)
     url_suffix = dev_url.removeprefix(BASE_URL)
 
