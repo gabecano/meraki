@@ -40,6 +40,15 @@ Make sure to **keep this key private** and never commit it to version control.
   Add additional rows following this pattern to collect more configuration sections.
 - `tests/` – unit tests executed with `pytest`.
 
+## Version Control Notes
+
+- Windows batch scripts (for example, `.bat` and `.cmd` files) are ignored by default
+  to keep local automation helpers from being accidentally committed.  Commit them
+  explicitly if a shared script should live in the repository.
+- The ignore rules focus on transient artifacts like logs, compiled Python files, and
+  local environment data so helper scripts and other reusable resources remain
+  available in the repository.
+
 ## Running the Tools
 
 1. Install dependencies:
