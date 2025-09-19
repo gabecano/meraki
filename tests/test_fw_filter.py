@@ -1,7 +1,8 @@
 from ipaddress import ip_network
+
 import pytest
 
-from tools.fw_filter import load_terms_file, filter_ruleset
+from tools.fw_filter import filter_ruleset, load_terms_file
 
 
 def test_load_terms_file_ipv4_and_string(tmp_path):

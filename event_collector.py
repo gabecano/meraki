@@ -1,5 +1,5 @@
-from tools import excelhelper
 from tools import api_v2_common as ac
+from tools import excelhelper
 
 OS_API_KEY = ac.get_api_key()
 BASE_URL = ac.BASE_URL
@@ -42,8 +42,7 @@ def build_dev_urls(DEV_DB, USER_DB, NET_ID):
         if user:
             try:
                 net_id_url = url_filter.replace("NET_ID", NET_ID)
-                dev_url_dict[dev_des] = net_id_url.replace(
-                    "CLIENT_NAME", dev_des)
+                dev_url_dict[dev_des] = net_id_url.replace("CLIENT_NAME", dev_des)
             except TypeError:
                 continue
     return dev_url_dict
