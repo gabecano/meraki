@@ -1,0 +1,31 @@
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+include = '''
+(
+    backup_cfg\.py
+  | event_collector\.py
+  | fw_rule_export\.py
+  | tools/.*\.py
+  | tests/.*\.py
+)$
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 88
+py_version = 310
+src_paths = [
+    "backup_cfg.py",
+    "event_collector.py",
+    "fw_rule_export.py",
+    "tools",
+    "tests",
+]
+known_first_party = ["tools", "tests"]
+
+[tool.flake8]
+max-line-length = 88
+extend-ignore = ["E203", "W503"]
+extend-exclude = ["build", "dist", "venv", "env"]
+per-file-ignores = ["tests/*:E402"]
