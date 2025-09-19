@@ -23,6 +23,10 @@ except FileNotFoundError:
 
 Make sure to **keep this key private** and never commit it to version control.
 
+The `.gitignore` file omits common artifacts such as exported JSON/CSV data,
+local environment files, and Windows batch scripts so that sensitive
+information or ad-hoc helper tools stay out of the repository.
+
 ## Project Structure
 
 - `backup_cfg.py` – build lists of API endpoints and save configuration JSON files.

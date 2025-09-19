@@ -4,5 +4,5 @@
 *.json
 *.txt
 *.xlsx
+*.bat
 *.code-workspace
-put_test.py
