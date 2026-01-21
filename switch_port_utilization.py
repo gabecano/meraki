@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from tools import api_v2_common as ac
@@ -9,17 +10,7 @@ MAX_TIMESPAN_DAYS = 31
 DEFAULT_TIMESPAN_DAYS = 30
 DEFAULT_USAGE_THRESHOLD_KB = 1024
 DEFAULT_STATUS_FILTERS = ("disconnected", "disabled")
-STATUS_CHANGE_EVENT_TYPES = (
-    "port_status_change",
-    "port_disabled",
-    "port_enabled",
-    "port_connected",
-    "port_disconnected",
-    "port_link_up",
-    "port_link_down",
-    "port_up",
-    "port_down",
-)
+STATUS_CHANGE_EVENT_TYPES = ("port_status_change",)
 
 
 def fetch_org_info() -> Tuple[str, str]:
@@ -124,7 +115,7 @@ def fetch_port_statuses(serial: str, timespan_seconds: int) -> List[Dict[str, st
 
 def fetch_port_status_events(
     network_id: str, serial: str, timespan_seconds: int
-) -> Dict[str, set]:
+) -> Dict[str, Dict[str, Optional[str]]]:
     url = (
         f"{BASE_URL}/networks/{network_id}/events?"
         "productType=switch&"
@@ -136,7 +127,7 @@ def fetch_port_status_events(
             for event_type in STATUS_CHANGE_EVENT_TYPES
         )
     )
-    port_changes: Dict[str, set] = {}
+    port_changes: Dict[str, Dict[str, Optional[str]]] = {}
     while url:
         data = ac.get_api(url)
         if not isinstance(data, dict):
@@ -146,7 +137,22 @@ def fetch_port_status_events(
             if not port_id:
                 continue
             event_type = event.get("eventType") or event.get("type") or "unknown"
-            port_changes.setdefault(port_id, set()).add(event_type)
+            occurred_at = event.get("occurredAt")
+            status = extract_status_change(event)
+            existing = port_changes.get(port_id)
+            if not existing:
+                port_changes[port_id] = {
+                    "event_type": str(event_type),
+                    "occurred_at": str(occurred_at) if occurred_at else None,
+                    "status": status,
+                }
+                continue
+            if is_newer_event(existing.get("occurred_at"), occurred_at):
+                port_changes[port_id] = {
+                    "event_type": str(event_type),
+                    "occurred_at": str(occurred_at) if occurred_at else None,
+                    "status": status,
+                }
         url = data.get("nextPageUrl")
     return port_changes
 
@@ -161,6 +167,40 @@ def extract_port_id(event: Dict[str, object]) -> Optional[str]:
         if key in event:
             return str(event[key])
     return None
+
+
+def extract_status_change(event: Dict[str, object]) -> Optional[str]:
+    event_data = event.get("eventData", {})
+    status_keys = ("newStatus", "status", "portStatus", "linkStatus")
+    if isinstance(event_data, dict):
+        for key in status_keys:
+            if key in event_data:
+                return str(event_data[key])
+    for key in status_keys:
+        if key in event:
+            return str(event[key])
+    return None
+
+
+def parse_event_timestamp(timestamp: Optional[str]) -> Optional[datetime]:
+    if not timestamp:
+        return None
+    try:
+        return datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def is_newer_event(
+    existing_timestamp: Optional[str], candidate_timestamp: Optional[str]
+) -> bool:
+    existing_dt = parse_event_timestamp(existing_timestamp)
+    candidate_dt = parse_event_timestamp(candidate_timestamp)
+    if candidate_dt is None:
+        return False
+    if existing_dt is None:
+        return True
+    return candidate_dt > existing_dt
 
 
 def normalize_usage_kb(usage: object) -> float:
@@ -187,7 +227,7 @@ def build_port_lookup(ports: Iterable[Dict[str, str]]) -> Dict[str, Dict[str, st
 def find_unused_ports(
     ports: Iterable[Dict[str, str]],
     statuses: Iterable[Dict[str, str]],
-    port_changes: Dict[str, set],
+    port_changes: Dict[str, Dict[str, Optional[str]]],
     usage_threshold_kb: int,
     status_filter: Iterable[str],
 ) -> List[Dict[str, object]]:
@@ -206,14 +246,20 @@ def find_unused_ports(
         if usage_kb > usage_threshold_kb:
             continue
         port_info = port_lookup.get(port_id, {})
-        change_events = port_changes.get(port_id, set())
+        change_event = port_changes.get(port_id)
         unused.append(
             {
                 "port_id": port_id,
                 "usage_kb": usage_kb,
                 "status": status.get("status"),
                 "enabled": port_info.get("enabled"),
-                "status_changed": bool(change_events),
+                "status_changed": bool(change_event),
+                "last_status_change_at": (
+                    change_event.get("occurred_at") if change_event else None
+                ),
+                "last_status_change_status": (
+                    change_event.get("status") if change_event else None
+                ),
                 "name": port_info.get("name") or port_info.get("tags"),
                 "vlan": port_info.get("vlan"),
             }
@@ -233,14 +279,17 @@ def print_unused_ports(
         return
     header = (
         f"{'Port':<6} {'Status':<12} {'Enabled':<8} "
-        f"{'Changed':<8} {'Usage KB':<10} {'VLAN':<6} Name"
+        f"{'Changed':<8} {'Last Change':<20} "
+        f"{'Usage KB':<10} {'VLAN':<6} Name"
     )
     print(header)
     print("-" * len(header))
     for port in unused_ports:
+        last_change = port.get("last_status_change_at") or "-"
         print(
             f"{port['port_id']:<6} {str(port['status']):<12} "
             f"{str(port['enabled']):<8} {str(port['status_changed']):<8} "
+            f"{last_change:<20} "
             f"{port['usage_kb']:<10.2f} "
             f"{str(port['vlan']):<6} {port['name']}"
         )
