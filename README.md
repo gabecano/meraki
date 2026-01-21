@@ -69,6 +69,12 @@ to the main scripts plus the `tools/` and `tests/` packages.  Isort and Flake8
 read from the same file so import sorting and linting rules stay consistent
 across the project.
 
+Install the development tooling (linting, formatting, test helpers) with:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
 Developers can enable the shared tooling with [pre-commit](https://pre-commit.com/):
 
 ```bash
