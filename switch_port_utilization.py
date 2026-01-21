@@ -13,6 +13,10 @@ STATUS_CHANGE_EVENT_TYPES = (
     "port_status_change",
     "port_disabled",
     "port_enabled",
+    "port_connected",
+    "port_disconnected",
+    "port_link_up",
+    "port_link_down",
     "port_up",
     "port_down",
 )
