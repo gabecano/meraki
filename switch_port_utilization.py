@@ -9,17 +9,6 @@ MAX_TIMESPAN_DAYS = 31
 DEFAULT_TIMESPAN_DAYS = 30
 DEFAULT_USAGE_THRESHOLD_KB = 1024
 DEFAULT_STATUS_FILTERS = ("disconnected", "disabled")
-STATUS_CHANGE_EVENT_TYPES = (
-    "port_status_change",
-    "port_disabled",
-    "port_enabled",
-    "port_connected",
-    "port_disconnected",
-    "port_link_up",
-    "port_link_down",
-    "port_up",
-    "port_down",
-)
 
 
 def fetch_org_info() -> Tuple[str, str]:
@@ -122,47 +111,6 @@ def fetch_port_statuses(serial: str, timespan_seconds: int) -> List[Dict[str, st
     return ac.get_api(url)
 
 
-def fetch_port_status_events(
-    network_id: str, serial: str, timespan_seconds: int
-) -> Dict[str, set]:
-    url = (
-        f"{BASE_URL}/networks/{network_id}/events?"
-        "productType=switch&"
-        f"deviceSerial={serial}&"
-        f"timespan={timespan_seconds}&"
-        "perPage=1000&"
-        + "".join(
-            f"includedEventTypes[]={event_type}&"
-            for event_type in STATUS_CHANGE_EVENT_TYPES
-        )
-    )
-    port_changes: Dict[str, set] = {}
-    while url:
-        data = ac.get_api(url)
-        if not isinstance(data, dict):
-            break
-        for event in data.get("events", []):
-            port_id = extract_port_id(event)
-            if not port_id:
-                continue
-            event_type = event.get("eventType") or event.get("type") or "unknown"
-            port_changes.setdefault(port_id, set()).add(event_type)
-        url = data.get("nextPageUrl")
-    return port_changes
-
-
-def extract_port_id(event: Dict[str, object]) -> Optional[str]:
-    event_data = event.get("eventData", {})
-    if isinstance(event_data, dict):
-        for key in ("portId", "port", "portNumber", "portNum"):
-            if key in event_data:
-                return str(event_data[key])
-    for key in ("portId", "port", "portNumber", "portNum"):
-        if key in event:
-            return str(event[key])
-    return None
-
-
 def normalize_usage_kb(usage: object) -> float:
     if isinstance(usage, (int, float)):
         return float(usage)
@@ -187,7 +135,6 @@ def build_port_lookup(ports: Iterable[Dict[str, str]]) -> Dict[str, Dict[str, st
 def find_unused_ports(
     ports: Iterable[Dict[str, str]],
     statuses: Iterable[Dict[str, str]],
-    port_changes: Dict[str, set],
     usage_threshold_kb: int,
     status_filter: Iterable[str],
 ) -> List[Dict[str, object]]:
@@ -206,14 +153,12 @@ def find_unused_ports(
         if usage_kb > usage_threshold_kb:
             continue
         port_info = port_lookup.get(port_id, {})
-        change_events = port_changes.get(port_id, set())
         unused.append(
             {
                 "port_id": port_id,
                 "usage_kb": usage_kb,
                 "status": status.get("status"),
                 "enabled": port_info.get("enabled"),
-                "status_changed": bool(change_events),
                 "name": port_info.get("name") or port_info.get("tags"),
                 "vlan": port_info.get("vlan"),
             }
@@ -233,15 +178,14 @@ def print_unused_ports(
         return
     header = (
         f"{'Port':<6} {'Status':<12} {'Enabled':<8} "
-        f"{'Changed':<8} {'Usage KB':<10} {'VLAN':<6} Name"
+        f"{'Usage KB':<10} {'VLAN':<6} Name"
     )
     print(header)
     print("-" * len(header))
     for port in unused_ports:
         print(
             f"{port['port_id']:<6} {str(port['status']):<12} "
-            f"{str(port['enabled']):<8} {str(port['status_changed']):<8} "
-            f"{port['usage_kb']:<10.2f} "
+            f"{str(port['enabled']):<8} {port['usage_kb']:<10.2f} "
             f"{str(port['vlan']):<6} {port['name']}"
         )
 
@@ -353,9 +297,8 @@ def main() -> None:
         serial = device["serial"]
         ports = fetch_ports(serial)
         statuses = fetch_port_statuses(serial, timespan_seconds)
-        port_changes = fetch_port_status_events(network["id"], serial, timespan_seconds)
         unused_ports = find_unused_ports(
-            ports, statuses, port_changes, usage_threshold_kb, status_filter
+            ports, statuses, usage_threshold_kb, status_filter
         )
         print_unused_ports(device, unused_ports)
 
