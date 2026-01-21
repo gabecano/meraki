@@ -110,6 +110,22 @@ python fw_rule_export.py \
     --rule-types appliance wireless
 ```
 
+## Identifying Unused Switch Ports
+
+Use `switch_port_utilization.py` to find switch ports with minimal traffic over a
+time period. Provide the network by friendly name and optionally scan a single
+switch or all switches in that network.
+
+Example:
+
+```bash
+python switch_port_utilization.py \
+    --network \"Branch Office\" \
+    --device \"Switch-01\" \
+    --timespan-days 30 \
+    --usage-threshold-kb 1024
+```
+
 ## Running Tests
 
 Execute the unit tests with:
