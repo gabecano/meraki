@@ -24,6 +24,18 @@ net_dict = {}
 ORG_NAME = ""
 dev_url = ""
 
+PRODUCT_PREFIX_MAP = {
+    "MR": "wireless",
+    "MS": "switch",
+    "MX": "appliance",
+    "MG": "cellularGateway",
+    "MV": "camera",
+    "MT": "sensor",
+    "Z": "appliance",
+    "GX": "wirelessController",
+    "VM": "appliance",
+}
+
 
 def build_urls(TABLE):
     """Receive a list of lists then construct URLs that will be accessed.
@@ -179,7 +191,7 @@ def parse_serial_urls(URL_LIST, NET_ID, allowed_product_types=None):
         single_type_network = len(network_types) == 1
         filtered_devices = []
         for ele in serial_data:
-            product_type = ele.get("productType")
+            product_type = ele.get("productType") or infer_product_type(ele)
             if product_type in allowed_types:
                 filtered_devices.append(ele)
             elif product_type is None and single_type_network:
@@ -196,6 +208,20 @@ def parse_serial_urls(URL_LIST, NET_ID, allowed_product_types=None):
             json_data = ac.get_api(new_url)
             url_suffix = new_url.removeprefix(BASE_URL)
             net_dict[NET_ID][url_suffix] = json_data
+
+
+def infer_product_type(device):
+    """Infer Meraki product type for devices missing the productType field."""
+    model = device.get("model")
+    if not model:
+        return None
+
+    model_upper = model.upper()
+    for prefix, product_type in PRODUCT_PREFIX_MAP.items():
+        if model_upper.startswith(prefix):
+            return product_type
+
+    return None
 
 
 def process_net_url(NET_ID, URL):
