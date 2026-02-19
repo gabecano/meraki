@@ -82,13 +82,26 @@ pip install pre-commit
 pre-commit install
 ```
 
-The repository includes a `.pre-commit-config.yaml` that runs Black, Isort, and
-Flake8 using the centralized configuration.  Run the hooks manually before
-pushing changes with:
+The repository includes a `.pre-commit-config.yaml` that runs Black, Isort,
+Flake8, Bandit, and a local Semgrep ruleset using the centralized
+configuration. Run the hooks manually before pushing changes with:
 
 ```bash
 pre-commit run --all-files
 ```
+
+## Security Scanning
+
+Run security checks against the main scripts and helper modules with:
+
+```bash
+bandit -r backup_cfg.py event_collector.py fw_rule_export.py switch_port_utilization.py tools
+semgrep --config .semgrep/security.yml --error .
+```
+
+The Semgrep configuration is stored in `.semgrep/security.yml` and intentionally
+focuses on baseline high-risk Python patterns (for example `eval`/`exec`, unsafe
+deserialization, and `subprocess` with `shell=True`).
 
 ## Filtering Firewall Rules
 
@@ -139,3 +152,9 @@ Execute the unit tests with:
 ```bash
 pytest -q
 ```
+
+Recommended local validation order:
+
+1. Format and lint: `pre-commit run --all-files`
+2. Unit tests: `pytest -q`
+3. Security scans: run the Bandit and Semgrep commands above
