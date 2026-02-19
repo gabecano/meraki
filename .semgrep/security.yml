@@ -1,0 +1,45 @@
+rules:
+  - id: python-no-eval
+    message: Avoid eval(); use safer parsing/dispatch patterns.
+    severity: ERROR
+    languages: [python]
+    pattern: eval(...)
+    metadata:
+      category: security
+
+  - id: python-no-exec
+    message: Avoid exec(); prefer explicit function calls or dispatch tables.
+    severity: ERROR
+    languages: [python]
+    pattern: exec(...)
+    metadata:
+      category: security
+
+  - id: python-unsafe-pickle-load
+    message: Avoid pickle.loads/load with untrusted input.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: pickle.load(...)
+          - pattern: pickle.loads(...)
+    metadata:
+      category: security
+
+  - id: python-yaml-unsafe-load
+    message: Use yaml.safe_load instead of yaml.load.
+    severity: ERROR
+    languages: [python]
+    pattern: yaml.load(...)
+    metadata:
+      category: security
+
+  - id: python-subprocess-shell-true
+    message: Avoid subprocess shell=True unless absolutely necessary.
+    severity: WARNING
+    languages: [python]
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: subprocess.$F(..., shell = True, ...)
+    metadata:
+      category: security

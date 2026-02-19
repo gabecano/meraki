@@ -5,6 +5,7 @@ import requests
 
 OS_CWD = os.getcwd()
 CFG_CSV = "config_sections.csv"
+REQUEST_TIMEOUT = 30
 BASE_URL = "https://api.meraki.com/api/v1"
 L3_URL = "/networks/networkId/appliance/firewall/l3FirewallRules"
 SWITCH_ACL_URL = "/networks/networkId/switch/accessControlLists"
@@ -63,18 +64,24 @@ def build_obj_hash(ORG_INFO):
 
 
 def get_api_key():
+    os_api_key = None
     try:
-        keyfile = open(".meraki.env", "r")
-        # API key needs to be at top of file, pure hex value
-        os_api_key = keyfile.readline().rstrip("\n")
+        with open(".meraki.env", "r", encoding="utf-8") as keyfile:
+            # API key needs to be at top of file, pure hex value
+            os_api_key = keyfile.readline().rstrip("\n")
     except FileNotFoundError:
         # Use this syntax to set the enviroment variables in Windows PowerShell
         # $env:TEMP_API_KEY='API_KEY_GOES_HERE'
         print("Couldn't find local .env file.")
         print("Searching environment variables")
         os_api_key = os.getenv("TEMP_API_KEY")
-    finally:
+
+    if os_api_key:
         return os_api_key
+
+    raise ValueError(
+        "Meraki API key not found. Set TEMP_API_KEY or provide .meraki.env"
+    )
 
 
 def get_api(URL, PAYLOAD=None):
@@ -88,7 +95,9 @@ def get_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("GET", URL, headers=headers, data=PAYLOAD)
+    response = requests.request(
+        "GET", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
     # Need error checking here
     json_resp = response.json()
     return json_resp
@@ -158,7 +167,9 @@ def post_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("POST", URL, headers=headers, data=PAYLOAD)
+    response = requests.request(
+        "POST", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
     json_resp = response.json()
     return json_resp
 
@@ -174,7 +185,9 @@ def put_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("PUT", URL, headers=headers, data=PAYLOAD)
+    response = requests.request(
+        "PUT", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
     json_resp = response.json()
     return json_resp
 
@@ -184,12 +197,11 @@ def read_mappings():
     RETURNS:
         table : list(rows) of lists(columns)
         each row is a URL endpoint, column is the URL parts"""
-    mappings = open(CFG_CSV, "r")
-    rows = list(mappings)
+    with open(CFG_CSV, "r", encoding="utf-8") as mappings:
+        rows = list(mappings)
     table = []
     for i, entry in enumerate(rows):
         table.append(entry.split(","))
-    mappings.close()
     return table
 
 
