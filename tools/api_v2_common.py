@@ -63,7 +63,7 @@ def build_obj_hash(ORG_INFO):
     return policy_hash
 
 
-def get_api_key():
+def get_api_key(require_key=True):
     os_api_key = None
     try:
         with open(".meraki.env", "r", encoding="utf-8") as keyfile:
@@ -79,9 +79,17 @@ def get_api_key():
     if os_api_key:
         return os_api_key
 
-    raise ValueError(
-        "Meraki API key not found. Set TEMP_API_KEY or provide .meraki.env"
-    )
+    if require_key:
+        raise ValueError(
+            "Meraki API key not found. Set TEMP_API_KEY or provide .meraki.env"
+        )
+
+    return None
+
+
+def require_api_key():
+    """Return API key and raise only when a request path needs it."""
+    return OS_API_KEY or get_api_key()
 
 
 def get_api(URL, PAYLOAD=None):
@@ -93,7 +101,7 @@ def get_api(URL, PAYLOAD=None):
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+        "X-Cisco-Meraki-API-Key": require_api_key(),
     }
     response = requests.request(
         "GET", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
@@ -165,7 +173,7 @@ def post_api(URL, PAYLOAD=None):
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+        "X-Cisco-Meraki-API-Key": require_api_key(),
     }
     response = requests.request(
         "POST", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
@@ -183,7 +191,7 @@ def put_api(URL, PAYLOAD=None):
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "X-Cisco-Meraki-API-Key": OS_API_KEY,
+        "X-Cisco-Meraki-API-Key": require_api_key(),
     }
     response = requests.request(
         "PUT", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
@@ -304,4 +312,4 @@ def xlate_wireless_ruleset(RULESET, ORG_INFO):
     return new_ruleset
 
 
-OS_API_KEY = get_api_key()
+OS_API_KEY = get_api_key(require_key=False)
