@@ -6,6 +6,7 @@ import requests
 OS_CWD = os.getcwd()
 CFG_CSV = "config_sections.csv"
 BASE_URL = "https://api.meraki.com/api/v1"
+REQUEST_TIMEOUT = 30
 L3_URL = "/networks/networkId/appliance/firewall/l3FirewallRules"
 SWITCH_ACL_URL = "/networks/networkId/switch/accessControlLists"
 WIRELESS_SSID_URL = "/networks/networkId/wireless/ssids"
@@ -88,8 +89,10 @@ def get_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("GET", URL, headers=headers, data=PAYLOAD)
-    # Need error checking here
+    response = requests.request(
+        "GET", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
+    response.raise_for_status()
     json_resp = response.json()
     return json_resp
 
@@ -158,7 +161,10 @@ def post_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("POST", URL, headers=headers, data=PAYLOAD)
+    response = requests.request(
+        "POST", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
+    response.raise_for_status()
     json_resp = response.json()
     return json_resp
 
@@ -174,7 +180,10 @@ def put_api(URL, PAYLOAD=None):
         "Accept": "application/json",
         "X-Cisco-Meraki-API-Key": OS_API_KEY,
     }
-    response = requests.request("PUT", URL, headers=headers, data=PAYLOAD)
+    response = requests.request(
+        "PUT", URL, headers=headers, data=PAYLOAD, timeout=REQUEST_TIMEOUT
+    )
+    response.raise_for_status()
     json_resp = response.json()
     return json_resp
 
